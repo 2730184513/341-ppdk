@@ -1,0 +1,87 @@
+.pause-gate {
+  text-align: center;
+  min-width: 0;
+}
+.pause-gate-page {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-24);
+  width: 100%;
+}
+.pause-gate-page > h1,
+.pause-gate-page > p {
+  margin: 0;
+}
+.pause-gate > h1,
+.pause-gate > p,
+.pause-gate > .pause-gate-notice {
+  max-width: var(--reading-max);
+  margin-inline: auto;
+}
+.pause-activity {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-24);
+  width: min(100%, 440px);
+}
+.pause-gate-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  width: 100%;
+}
+.pause-gate-actions > .button {
+  flex: 1 1 200px;
+}
+.pause-gate-actions > p {
+  flex-basis: 100%;
+  max-width: var(--reading-max);
+}
+.pause-gate-page .pause-gate-actions {
+  max-width: 920px;
+}
+.pause-gate-teacher {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-24);
+}
+.dialog-learning-pause {
+  width: min(800px, calc(100vw - 32px));
+}
+.dialog-learning-pause .dialog-heading {
+  position: relative;
+  justify-content: center;
+}
+.dialog-learning-pause .dialog-title {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  text-align: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0 64px;
+}
+.dialog-learning-pause .dialog-title h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.dialog-learning-pause .dialog-heading > .button {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.dialog-learning-pause .pause-gate-actions > .button {
+  flex-basis: 180px;
+}
+@media (max-width: 639px) {
+  .dialog-learning-pause .dialog-title {
+    padding: 72px 0 0;
+  }
+  .pause-gate-page .pause-gate-actions > .button {
+    flex-basis: 100%;
+  }
+}
