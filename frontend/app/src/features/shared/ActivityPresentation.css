@@ -1,0 +1,66 @@
+.activity-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border-radius: 16px;
+  background: var(--subtle);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.activity-row + .activity-row {
+  margin-top: var(--space-12);
+}
+.activity-row p {
+  font-size: 0.875rem;
+  margin-top: 6px;
+}
+.activity-thumbnail {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border-radius: 16px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.activity-thumbnail b {
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+}
+/* Catalog covers follow the broad reference image area; compact rows retain
+   their original geometry and both variants use the existing authored artwork. */
+.activity-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 4;
+  min-width: 0;
+  background: var(--subtle);
+}
+.step-number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--control-border);
+  font-weight: 700;
+}
+@media (max-width: 639px) {
+  .activity-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .activity-row .grow,
+  .activity-row > .popover-host,
+  .activity-row > .button {
+    grid-column: 1 / -1;
+  }
+  .activity-row > .popover-host > summary {
+    width: 100%;
+  }
+  .activity-row > .button {
+    width: 100%;
+  }
+}
