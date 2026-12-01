@@ -1,0 +1,300 @@
+{
+  "kind": "simulated-only-no-password-values",
+  "teachers": [
+    {
+      "id": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "username": "341-ppdK",
+      "passwordEnv": "PPDK_DEMO_PASSWORD_A",
+      "enabled": true
+    },
+    {
+      "id": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "username": "341-ppdK-b",
+      "passwordEnv": "PPDK_DEMO_PASSWORD_B",
+      "enabled": true
+    }
+  ],
+  "students": [
+    {
+      "id": "b6982d87-3191-5d32-94b9-6c8733e1955e",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 01",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "16ceb324-d98d-5cf5-8730-a4bf50c1db81",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 02",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "e6f4e541-9aa9-545b-82c2-c7b4a2f582ef",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 03",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "240d8385-0640-54ea-b191-818f93c25216",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 04",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "7d6d4d84-f31e-5ab7-9e14-5142e3823b38",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 05",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "fa2c0533-889b-5dc9-868f-188d8cfb3a16",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 06",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "3450825a-e874-56e9-bf52-e3bd11515f9d",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 07",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "fe74298e-18c4-515a-8e39-d87e929222b7",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 08",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "8b39a74b-1e5b-5027-b2d6-648af295f274",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 09",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "7dc3d6d4-8a1f-55da-b2a4-8cbb21ea5e32",
+      "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
+      "alias": "Demo 10",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": true,
+      "version": 1
+    },
+    {
+      "id": "450cb0b1-f992-53aa-b7dd-b88e21431cc8",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 11",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "b8f248a9-45b5-5bf2-a48b-9bd9b14dbadb",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 12",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "9606cbbd-1966-566c-90e7-023d88270fbb",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 13",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "1377667e-49ca-57cc-9a87-d2c571094657",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 14",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "f36df15e-dda2-510d-b9b4-47004a4f1044",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 15",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "6f32c592-2f63-5d14-b41c-0365dbcc9713",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 16",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "031954e8-8dba-5a96-a40d-4068d70039f7",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 17",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "af226dda-9bcd-5262-944b-f04fec8039d1",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 18",
+      "avatarKey": "AVATAR_3",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "82d7a171-44df-5c75-8a8a-7db685ea55f2",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 19",
+      "avatarKey": "AVATAR_1",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": false,
+      "version": 1
+    },
+    {
+      "id": "a6d77c3a-060e-565a-985f-bd8e9958df25",
+      "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
+      "alias": "Demo 20",
+      "avatarKey": "AVATAR_2",
+      "settings": {
+        "optionCount": 3,
+        "soundEnabled": false,
+        "celebrationEnabled": false,
+        "rewardKind": "STAR"
+      },
+      "archived": true,
+      "version": 1
+    }
+  ],
+  "loadPolicy": "insert absent IDs; existing differing record conflict, never overwrite actual history; demo teacher usernames come from this file"
+}

@@ -1,0 +1,35 @@
+package edu.usm.ppdk.config;
+
+import edu.usm.ppdk.domain.identity.adapter.port.ICredentialPort;
+import edu.usm.ppdk.domain.identity.adapter.port.IPasswordPort;
+import edu.usm.ppdk.domain.identity.adapter.repository.IBrowserSessionRepository;
+import edu.usm.ppdk.domain.identity.adapter.repository.ITeacherAccountRepository;
+import edu.usm.ppdk.domain.identity.service.impl.AuthenticationServiceImpl;
+import edu.usm.ppdk.domain.identity.service.impl.SessionServiceImpl;
+import edu.usm.ppdk.domain.identity.service.impl.LoginAttemptLimiter;
+import edu.usm.ppdk.infrastructure.adapter.port.CredentialPort;
+import edu.usm.ppdk.infrastructure.adapter.port.PasswordPort;
+import edu.usm.ppdk.infrastructure.adapter.repository.BrowserSessionRepository;
+import edu.usm.ppdk.infrastructure.adapter.repository.TeacherAccountRepository;
+import edu.usm.ppdk.infrastructure.dao.IIdentityDao;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import java.time.Clock;
+
+@Configuration(proxyBeanMethods = false)
+@Profile("db")
+public class IdentityConfiguration {
+    @Bean public Clock serverClock() { return Clock.systemUTC(); }
+    @Bean public ICredentialPort credentialPort() { return new CredentialPort(); }
+    @Bean public IPasswordPort passwordPort() { return new PasswordPort(); }
+    @Bean public IBrowserSessionRepository browserSessions(IIdentityDao dao) { return new BrowserSessionRepository(dao); }
+    @Bean public ITeacherAccountRepository teacherAccounts(IIdentityDao dao) { return new TeacherAccountRepository(dao); }
+    @Bean public SessionServiceImpl sessionPolicy(IBrowserSessionRepository sessions, ICredentialPort credentials, Clock clock) {
+        return new SessionServiceImpl(sessions, credentials, clock);
+    }
+    @Bean public AuthenticationServiceImpl authenticationService(ITeacherAccountRepository teachers, IPasswordPort passwords) {
+        return new AuthenticationServiceImpl(teachers, passwords);
+    }
+    @Bean public LoginAttemptLimiter loginAttemptLimiter() { return new LoginAttemptLimiter(); }
+}

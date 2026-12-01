@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="edu.usm.ppdk.infrastructure.dao.IIdentityDao">
+    <select id="findTeacher" resultType="edu.usm.ppdk.infrastructure.dao.po.TeacherAccountPO">
+        SELECT id::text AS id, username, password_hash, enabled FROM teacher WHERE username = #{username}
+    </select>
+    <insert id="insertTeacher">
+        INSERT INTO teacher (id, username, password_hash, enabled, created_at)
+        VALUES (CAST(#{account.id} AS uuid), #{account.username}, #{account.passwordHash}, #{account.enabled}, #{createdAt})
+    </insert>
+    <sql id="sessionColumns">id::text AS id, credential_hash, mode, teacher_id::text AS teacher_id,
+        context_id::text AS context_id, csrf_secret, created_at, last_seen_at, expires_at, revoked_at</sql>
+    <select id="findSession" resultType="edu.usm.ppdk.infrastructure.dao.po.BrowserSessionPO">
+        SELECT <include refid="sessionColumns"/> FROM browser_session WHERE credential_hash = #{hash}
+    </select>
+    <select id="lockSession" resultType="edu.usm.ppdk.infrastructure.dao.po.BrowserSessionPO">
+        SELECT <include refid="sessionColumns"/> FROM browser_session WHERE credential_hash = #{hash} FOR UPDATE
+    </select>
+    <insert id="insertSession">
+        INSERT INTO browser_session (id, credential_hash, mode, teacher_id, context_id, csrf_secret, created_at, last_seen_at, expires_at, revoked_at)
+        VALUES (CAST(#{id} AS uuid), #{credentialHash}, #{mode}, CAST(#{teacherId,jdbcType=VARCHAR} AS uuid),
+                CAST(#{contextId,jdbcType=VARCHAR} AS uuid), #{csrfSecret}, #{createdAt}, #{lastSeenAt}, #{expiresAt}, #{revokedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateSession">
+        UPDATE browser_session SET mode = #{mode}, teacher_id = CAST(#{teacherId,jdbcType=VARCHAR} AS uuid),
+            context_id = CAST(#{contextId,jdbcType=VARCHAR} AS uuid), csrf_secret = #{csrfSecret},
+            last_seen_at = #{lastSeenAt}, expires_at = #{expiresAt}, revoked_at = #{revokedAt,jdbcType=TIMESTAMP}
+        WHERE id = CAST(#{id} AS uuid)
+    </update>
+</mapper>
