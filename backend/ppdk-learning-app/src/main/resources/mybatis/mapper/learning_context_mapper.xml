@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="edu.usm.ppdk.infrastructure.dao.ILearningContextDao">
+    <select id="reference" resultType="edu.usm.ppdk.infrastructure.dao.po.ContextReferencePO">
+        SELECT id::text AS id, owner_teacher_id::text AS owner_teacher_id, student_id::text AS student_id
+        FROM learning_context WHERE id=CAST(#{id} AS uuid)
+    </select>
+    <select id="find" resultType="edu.usm.ppdk.infrastructure.dao.po.LearningContextPO">
+        SELECT id::text AS id, owner_teacher_id::text AS owner_teacher_id, student_id::text AS student_id,
+            plan_id::text AS plan_id, plan_revision_id::text AS plan_revision_id, profile_version, status,
+            device_id::text AS device_id, prepare_payload, bundle_json::text AS bundle_json, bundle_digest,
+            created_at, activated_at, closed_at FROM learning_context WHERE id=CAST(#{id} AS uuid)
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="hasOtherActive" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM learning_context WHERE student_id=CAST(#{student} AS uuid)
+            AND id != CAST(#{context} AS uuid) AND status='ACTIVE')
+    </select>
+    <insert id="insert">
+        INSERT INTO learning_context(id, owner_teacher_id, student_id, plan_id, plan_revision_id, profile_version,
+            status, device_id, prepare_payload, bundle_json, bundle_digest, created_at, activated_at, closed_at)
+        VALUES (CAST(#{id} AS uuid), CAST(#{ownerTeacherId} AS uuid), CAST(#{studentId} AS uuid), CAST(#{planId} AS uuid),
+            CAST(#{planRevisionId} AS uuid), #{profileVersion}, #{status}, CAST(#{deviceId} AS uuid), #{preparePayload},
+            #{bundleJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER},
+            #{bundleDigest}, #{createdAt}, #{activatedAt,jdbcType=TIMESTAMP}, #{closedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateState">
+        UPDATE learning_context SET status=#{context.status}, activated_at=#{context.activatedAt,jdbcType=TIMESTAMP},
+            closed_at=#{context.closedAt,jdbcType=TIMESTAMP} WHERE id=CAST(#{context.id} AS uuid) AND status=#{before}
+    </update>
+</mapper>
