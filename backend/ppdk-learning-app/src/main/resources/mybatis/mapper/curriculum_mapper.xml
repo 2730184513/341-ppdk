@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="edu.usm.ppdk.infrastructure.dao.ICurriculumDao">
+    <sql id="activityColumns">activity_id, version, type, schema_version, locale, title, item_count,
+        definition_json::text AS definition_json, digest, created_at</sql>
+    <select id="findActivity" resultType="edu.usm.ppdk.infrastructure.dao.po.ActivityVersionPO">
+        SELECT <include refid="activityColumns"/> FROM activity_version WHERE activity_id=#{id} AND version=#{version}
+    </select>
+    <select id="listActivities" resultType="edu.usm.ppdk.infrastructure.dao.po.ActivityVersionPO">
+        SELECT <include refid="activityColumns"/> FROM activity_version ORDER BY activity_id, version
+    </select>
+    <insert id="insertActivity">
+        INSERT INTO activity_version(activity_id, version, type, schema_version, locale, title, item_count, definition_json, digest, created_at)
+        VALUES (#{activityId}, #{version}, #{type}, #{schemaVersion}, #{locale}, #{title}, #{itemCount},
+            #{definitionJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER}, #{digest}, #{createdAt})
+        ON CONFLICT (activity_id, version) DO NOTHING
+    </insert>
+    <select id="readPlan" resultType="edu.usm.ppdk.infrastructure.dao.po.PlanRowPO">
+        SELECT p.id::text AS plan_id, p.student_id::text AS student_id, p.version, p.created_at, p.updated_at,
+            r.id::text AS revision_id, r.revision_number, r.created_at AS revision_created_at,
+            e.position, e.activity_id, e.activity_version
+        FROM learning_plan p LEFT JOIN plan_revision r ON r.plan_id=p.id AND r.id=p.current_revision_id
+            LEFT JOIN plan_entry e ON e.plan_revision_id=r.id
+        WHERE p.student_id=CAST(#{student} AS uuid) ORDER BY e.position
+        <if test="lock">FOR UPDATE OF p</if>
+    </select>
+    <insert id="insertPlan">
+        INSERT INTO learning_plan(id, student_id, current_revision_id, version, created_at, updated_at)
+        VALUES (CAST(#{id} AS uuid), CAST(#{student} AS uuid), NULL, 0, #{now}, #{now})
+    </insert>
+    <insert id="insertRevision">
+        INSERT INTO plan_revision(id, plan_id, revision_number, created_at)
+        VALUES (CAST(#{id} AS uuid), CAST(#{plan} AS uuid), #{number}, #{now})
+    </insert>
+    <insert id="insertEntry">
+        INSERT INTO plan_entry(plan_revision_id, position, activity_id, activity_version)
+        VALUES (CAST(#{revision} AS uuid), #{position}, #{activity}, #{version})
+    </insert>
+    <update id="pointRevision">
+        UPDATE learning_plan SET current_revision_id=CAST(#{revision} AS uuid), version=#{next}, updated_at=#{now}
+        WHERE id=CAST(#{plan} AS uuid) AND version=#{expected}
+    </update>
+</mapper>
