@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="edu.usm.ppdk.infrastructure.dao.IAttemptDao">
+    <select id="reference" resultType="edu.usm.ppdk.infrastructure.dao.po.AttemptReferencePO">
+        SELECT a.id::text AS id,a.context_id::text AS context_id,a.student_id::text AS student_id,c.owner_teacher_id::text AS owner_teacher_id
+        FROM attempt a JOIN learning_context c ON c.id=a.context_id WHERE a.id=CAST(#{id} AS uuid)
+    </select>
+    <select id="find" resultType="edu.usm.ppdk.infrastructure.dao.po.AttemptPO">
+        SELECT a.id::text AS id,a.context_id::text AS context_id,a.student_id::text AS student_id,c.owner_teacher_id::text AS owner_teacher_id,
+            a.activity_id,a.activity_version,a.device_id::text AS device_id,a.payload_version,a.started_at,a.ended_at,a.received_at,a.active_ms,a.end_reason,a.state,
+            a.canonical_payload,a.payload_hash,a.evidence_json::text AS evidence_json,a.counts_json::text AS counts_json,r.kind AS reward_kind,
+            COALESCE((SELECT jsonb_agg(jsonb_build_object('itemId',i.item_id,'position',i.position,'visited',i.visited,'outcome',i.outcome,
+                'firstSubmitted',i.first_submitted,'firstCorrectUnassisted',i.first_correct_unassisted,'hinted',i.hinted,'demonstrated',i.demonstrated,
+                'replayCount',i.replay_count,'activeMs',i.active_ms,'evidence',i.evidence_json) ORDER BY i.position)
+                FROM item_result i WHERE i.attempt_id=a.id),'[]'::jsonb)::text AS items_json,
+            <choose><when test="detail">row_to_json(c)::text</when><otherwise>NULL::text</otherwise></choose> AS context_json
+        FROM attempt a JOIN learning_context c ON c.id=a.context_id LEFT JOIN reward_grant r ON r.attempt_id=a.id
+        WHERE a.id=CAST(#{id} AS uuid)<if test="owner != null"> AND c.owner_teacher_id=CAST(#{owner} AS uuid)</if>
+    </select>
+    <insert id="insert">
+        INSERT INTO attempt(id,context_id,student_id,activity_id,activity_version,device_id,payload_version,started_at,ended_at,received_at,
+            active_ms,end_reason,state,canonical_payload,payload_hash,evidence_json,counts_json)
+        VALUES(CAST(#{id} AS uuid),CAST(#{contextId} AS uuid),CAST(#{studentId} AS uuid),#{activityId},#{activityVersion},CAST(#{deviceId} AS uuid),
+            #{payloadVersion},#{startedAt},#{endedAt},#{receivedAt},#{activeMs},#{endReason},#{state},#{canonicalPayload},#{payloadHash},
+            #{evidenceJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER},
+            #{countsJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER})
+    </insert>
+    <insert id="insertItem">
+        INSERT INTO item_result(attempt_id,item_id,position,visited,outcome,first_submitted,first_correct_unassisted,hinted,demonstrated,replay_count,active_ms,evidence_json)
+        VALUES(CAST(#{attemptId} AS uuid),#{itemId},#{position},#{visited},#{outcome},#{firstSubmitted},#{firstCorrectUnassisted},#{hinted},#{demonstrated},#{replayCount},#{activeMs},
+            #{evidenceJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER})
+    </insert>
+    <insert id="insertReward">
+        INSERT INTO reward_grant(attempt_id,kind,granted_at) VALUES(CAST(#{id} AS uuid),#{kind},#{grantedAt})
+    </insert>
+</mapper>
