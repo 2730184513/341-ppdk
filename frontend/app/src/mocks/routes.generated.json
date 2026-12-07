@@ -1,0 +1,355 @@
+[
+  {
+    "operationId": "readCsrf",
+    "path": "/auth/csrf",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "403",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readSession",
+    "path": "/auth/session",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "403",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "login",
+    "path": "/auth/login",
+    "method": "POST",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "429",
+      "400",
+      "503",
+      "413",
+      "422",
+      "500"
+    ]
+  },
+  {
+    "operationId": "logout",
+    "path": "/auth/logout",
+    "method": "POST",
+    "declaredStatuses": [
+      "204",
+      "401",
+      "403",
+      "400",
+      "503",
+      "413",
+      "422",
+      "500"
+    ]
+  },
+  {
+    "operationId": "listStudents",
+    "path": "/students",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "400",
+      "503",
+      "422",
+      "500"
+    ]
+  },
+  {
+    "operationId": "createStudent",
+    "path": "/students",
+    "method": "POST",
+    "declaredStatuses": [
+      "201",
+      "401",
+      "403",
+      "422",
+      "400",
+      "503",
+      "413",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readStudent",
+    "path": "/students/{studentId}",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "updateStudent",
+    "path": "/students/{studentId}",
+    "method": "PATCH",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "412",
+      "422",
+      "428",
+      "400",
+      "503",
+      "413",
+      "409",
+      "500"
+    ]
+  },
+  {
+    "operationId": "listActivities",
+    "path": "/activities",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readActivity",
+    "path": "/activities/{activityId}/versions/{version}",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readPlan",
+    "path": "/students/{studentId}/plan",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "replacePlan",
+    "path": "/students/{studentId}/plan",
+    "method": "PUT",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "409",
+      "412",
+      "422",
+      "428",
+      "400",
+      "503",
+      "413",
+      "500"
+    ]
+  },
+  {
+    "operationId": "prepareContext",
+    "path": "/learning-contexts",
+    "method": "POST",
+    "declaredStatuses": [
+      "201",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "200",
+      "400",
+      "503",
+      "413",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readContext",
+    "path": "/learning-contexts/{contextId}",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readBundle",
+    "path": "/learning-contexts/{contextId}/bundle",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "activateContext",
+    "path": "/learning-contexts/{contextId}/activate",
+    "method": "POST",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "409",
+      "422",
+      "400",
+      "503",
+      "413",
+      "500"
+    ]
+  },
+  {
+    "operationId": "closeContext",
+    "path": "/learning-contexts/{contextId}/close",
+    "method": "POST",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "413",
+      "422",
+      "500"
+    ]
+  },
+  {
+    "operationId": "putAttempt",
+    "path": "/attempts/{attemptId}",
+    "method": "PUT",
+    "declaredStatuses": [
+      "201",
+      "400",
+      "401",
+      "403",
+      "404",
+      "409",
+      "413",
+      "422",
+      "429",
+      "503",
+      "200",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readAttempt",
+    "path": "/attempts/{attemptId}",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "listAttempts",
+    "path": "/students/{studentId}/attempts",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "422",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "readSummary",
+    "path": "/students/{studentId}/summary",
+    "method": "GET",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "422",
+      "400",
+      "503",
+      "500"
+    ]
+  },
+  {
+    "operationId": "createContextTeacherSession",
+    "path": "/learning-contexts/{contextId}/teacher-session",
+    "method": "POST",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "429",
+      "400",
+      "503",
+      "413",
+      "422",
+      "500",
+      "404"
+    ]
+  },
+  {
+    "operationId": "resumeContext",
+    "path": "/learning-contexts/{contextId}/resume",
+    "method": "POST",
+    "declaredStatuses": [
+      "200",
+      "401",
+      "403",
+      "404",
+      "400",
+      "503",
+      "413",
+      "422",
+      "500",
+      "409"
+    ]
+  }
+]
