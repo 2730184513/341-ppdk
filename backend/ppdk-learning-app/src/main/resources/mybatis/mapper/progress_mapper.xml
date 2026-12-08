@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="edu.usm.ppdk.infrastructure.dao.IProgressDao">
+    <sql id="filtered">
+        SELECT a.id,a.student_id,a.activity_id,a.activity_version,a.state,a.ended_at,a.received_at,a.active_ms,a.counts_json FROM attempt a
+        WHERE a.student_id=CAST(#{student} AS uuid)
+          AND EXISTS(SELECT 1 FROM student_profile s WHERE s.id=a.student_id AND s.owner_teacher_id=CAST(#{owner} AS uuid))
+          <if test="from != null">AND a.ended_at &gt;= #{from}</if>
+          <if test="to != null">AND a.ended_at &lt; #{to}</if>
+          <if test="activity != null">AND a.activity_id=#{activity}</if>
+    </sql>
+    <select id="summary" resultType="edu.usm.ppdk.infrastructure.dao.po.ProgressSummaryPO">
+        WITH filtered AS MATERIALIZED (<include refid="filtered"/>)
+        SELECT jsonb_build_object(
+            'plannedItems',COALESCE(sum((a.counts_json-&gt;&gt;'plannedItems')::bigint),0),
+            'firstSubmitted',COALESCE(sum((a.counts_json-&gt;&gt;'firstSubmitted')::bigint),0),
+            'firstCorrectUnassisted',COALESCE(sum((a.counts_json-&gt;&gt;'firstCorrectUnassisted')::bigint),0),
+            'resolvedItems',COALESCE(sum((a.counts_json-&gt;&gt;'resolvedItems')::bigint),0),
+            'hintedItems',COALESCE(sum((a.counts_json-&gt;&gt;'hintedItems')::bigint),0),
+            'demonstratedItems',COALESCE(sum((a.counts_json-&gt;&gt;'demonstratedItems')::bigint),0),
+            'skippedItems',COALESCE(sum((a.counts_json-&gt;&gt;'skippedItems')::bigint),0),
+            'unattemptedItems',COALESCE(sum((a.counts_json-&gt;&gt;'unattemptedItems')::bigint),0),
+            'unfinishedItems',COALESCE(sum((a.counts_json-&gt;&gt;'unfinishedItems')::bigint),0),
+            'replayCount',COALESCE(sum((a.counts_json-&gt;&gt;'replayCount')::bigint),0))::text AS counts_json,
+            count(*) FILTER(WHERE a.state='completed') AS completed_count,
+            count(*) FILTER(WHERE a.state='finished_with_skips') AS finished_with_skips_count,
+            count(*) FILTER(WHERE a.state='ended_early') AS ended_early_count,
+            count(r.attempt_id) AS reward_count,max(a.received_at) AS latest_received_at
+        FROM filtered a LEFT JOIN reward_grant r ON r.attempt_id=a.id
+    </select>
+    <select id="list" resultType="edu.usm.ppdk.infrastructure.dao.po.ProgressPagePO">
+        WITH filtered AS MATERIALIZED (<include refid="filtered"/>),
+        paged AS (SELECT * FROM filtered ORDER BY ended_at DESC,id DESC LIMIT #{limit} OFFSET #{offset})
+        SELECT (SELECT count(*) FROM filtered) AS total,
+            COALESCE((SELECT jsonb_agg(jsonb_build_object('attemptId',p.id,'activityId',p.activity_id,'activityVersion',p.activity_version,
+                'state',p.state,'occurredAt',p.ended_at,'receivedAt',p.received_at,'activeMs',p.active_ms,'counts',p.counts_json)
+                ORDER BY p.ended_at DESC,p.id DESC) FROM paged p),'[]'::jsonb)::text AS items_json
+    </select>
+</mapper>
