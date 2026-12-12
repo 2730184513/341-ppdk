@@ -1,0 +1,45 @@
+.adult-help-page {
+  min-height: 100dvh;
+  padding-block: 40px;
+}
+.adult-help-card {
+  width: min(640px, 100%);
+  margin-inline: auto;
+  padding: 32px;
+}
+.adult-context-strip {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.adult-context-strip h1 {
+  margin: 0;
+}
+.adult-save-status {
+  padding-block: 16px;
+  color: var(--muted);
+}
+.adult-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 24px;
+}
+.adult-help-card h2 {
+  font-size: 1.5rem;
+  margin-top: var(--space-16);
+  margin-bottom: var(--space-12);
+}
+.adult-help-card form {
+  margin-top: var(--space-24);
+}
+@media (max-width: 639px) {
+  .adult-help-card {
+    padding: 24px 20px;
+  }
+  .adult-actions {
+    flex-direction: column;
+  }
+}
