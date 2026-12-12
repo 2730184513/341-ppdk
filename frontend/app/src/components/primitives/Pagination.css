@@ -1,0 +1,30 @@
+.pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: 20px;
+}
+.pagination label {
+  margin-right: auto;
+  font-size: 0.875rem;
+}
+.pagination p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.pagination .button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 639px) {
+  .pagination {
+    justify-content: flex-start;
+  }
+  .pagination label {
+    width: 100%;
+  }
+  .pagination p {
+    flex-basis: 100%;
+  }
+}
