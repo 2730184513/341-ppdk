@@ -103,7 +103,7 @@ export default defineConfig(({ command }) => {
             groups: [
               {
                 name: 'application',
-                test: /\/app\/src\/(?!features\/dev\/)/,
+                test: /\/app\/src\/(?!mocks\/|features\/dev\/)/,
               },
             ],
           },

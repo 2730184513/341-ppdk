@@ -119,8 +119,8 @@ export function Login({
           </form>
           {isMock && (
             <p className="login-footnote">
-              Mock prototype. Username <strong>teacher</strong> opens the sample student. Use a
-              virtual password. Other usernames have empty spaces. No real credentials.
+              Mock: <strong>teacher</strong> opens sample students. Other usernames start empty. Use
+              a virtual password.
             </p>
           )}
         </Panel>
