@@ -1,0 +1,67 @@
+.login-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding-block: var(--space-48);
+}
+.login-layout {
+  width: min(var(--form-max), 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-32);
+}
+.login-intro {
+  text-align: center;
+}
+.login-intro h2 {
+  font-size: 2.5rem;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.login-intro .brand {
+  margin-bottom: 0;
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+.login-form {
+  padding: 40px;
+}
+.login-form h1 {
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+.login-form > .muted {
+  text-align: center;
+}
+.login-form form {
+  margin-top: 28px;
+}
+.login-form .button.primary {
+  width: 100%;
+}
+.login-footnote {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: var(--space-24);
+}
+.login-status {
+  min-height: 32px;
+  margin-top: 16px;
+}
+.login-status:empty {
+  display: none;
+}
+@media (max-width: 959px) {
+  .login-layout {
+    gap: var(--space-24);
+  }
+}
+@media (max-width: 639px) {
+  .login-layout {
+    gap: var(--space-24);
+  }
+  .login-form {
+    padding: 28px var(--space-24);
+  }
+}
