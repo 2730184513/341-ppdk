@@ -1,0 +1,107 @@
+import { realmName } from './realm';
+import { assertApiTransportReady } from '../api/transport';
+import { api, ApiError } from '../api/client';
+import type { Session } from '../api/types';
+import { ownedQueue, readLocal, saveLocal, type LocalContext, type QueueEntry } from './database';
+
+export async function syncQueue(session: Session) {
+  if (!navigator.onLine || session.mode === 'ANONYMOUS') return;
+  assertApiTransportReady();
+  await navigator.locks.request(
+    realmName('ppdk.sync-device'),
+    { ifAvailable: true },
+    async (lock) => {
+      if (!lock) return;
+      let rows: QueueEntry[];
+      if (session.mode === 'TEACHER') rows = await ownedQueue(session.teacherId);
+      else {
+        const local = await readLocal<LocalContext>('context:' + session.contextId);
+        if (!local) return;
+        rows = (await ownedQueue(local.info.ownerTeacherId)).filter(
+          (row) => row.envelope.contextId === session.contextId,
+        );
+      }
+      await drainQueue(rows);
+    },
+  );
+}
+
+// Wait for an in-flight drain and verify identity before changing current rows.
+export async function retryOwnedQueue({
+  ownerTeacherId,
+  resumeNeedsAuth,
+  attemptId,
+}: {
+  ownerTeacherId: string;
+  resumeNeedsAuth: boolean;
+  attemptId?: string;
+}) {
+  if (!navigator.onLine) throw new Error('Reconnect before retrying sync.');
+  assertApiTransportReady();
+  await navigator.locks.request(realmName('ppdk.sync-device'), async () => {
+    const session = await api.session();
+    if (session.mode !== 'TEACHER' || session.teacherId !== ownerTeacherId)
+      throw new Error('The original teacher must sign in online.');
+    // Read after acquiring the device lock: a waiting row action must never
+    // revive an ACK committed by another window or drain unrelated records.
+    const select = (rows: QueueEntry[]) =>
+      attemptId === undefined ? rows : rows.filter((row) => row.envelope.attemptId === attemptId);
+    const rows = select(await ownedQueue(ownerTeacherId));
+    if (attemptId !== undefined && rows.length === 0)
+      throw new Error('This record is no longer available for this teacher.');
+    for (const row of rows) {
+      if (row.state === 'pending' || (resumeNeedsAuth && row.state === 'needs_auth')) {
+        await saveLocal('queue:' + row.envelope.attemptId, {
+          ...row,
+          state: 'pending',
+          retryAt: 0,
+        });
+      }
+    }
+    await drainQueue(select(await ownedQueue(ownerTeacherId)));
+  });
+}
+
+async function drainQueue(rows: QueueEntry[]) {
+  for (const row of rows) {
+    if (['synced', 'conflict', 'invalid'].includes(row.state) || row.retryAt > Date.now()) continue;
+    if (row.state === 'needs_auth') continue;
+    const key = 'queue:' + row.envelope.attemptId;
+    const sending: QueueEntry = { ...row, state: 'sending' };
+    await saveLocal(key, sending);
+    try {
+      const receipt = await api.putAttempt(row.envelope);
+      if (
+        receipt.attemptId !== row.envelope.attemptId ||
+        receipt.contextId !== row.envelope.contextId ||
+        receipt.studentId !== row.studentId
+      )
+        throw new Error('Receipt does not match the saved practice.');
+      await saveLocal(key, { ...row, state: 'synced', receipt, error: undefined, retryAt: 0 });
+    } catch (error) {
+      const state = await recordSendFailure(row, error);
+      if (state === 'pending' || state === 'needs_auth') break;
+    }
+  }
+}
+
+// Failure policy persists the original frozen record. The drain owns sequencing
+// and decides whether another record may be sent after this classification.
+async function recordSendFailure(row: QueueEntry, error: unknown): Promise<QueueEntry['state']> {
+  let state: QueueEntry['state'] = 'pending';
+  if (error instanceof ApiError) {
+    if ([401, 403].includes(error.status)) state = 'needs_auth';
+    if (error.status === 409) state = 'conflict';
+    if (error.status === 422) state = 'invalid';
+  }
+  const backoff =
+    Math.min(16000, 1000 * 2 ** Math.min(4, row.retries)) + Math.floor(Math.random() * 200);
+  await saveLocal('queue:' + row.envelope.attemptId, {
+    ...row,
+    state,
+    retries: row.retries + 1,
+    retryAt: Date.now() + backoff,
+    error: error instanceof Error ? error.message : 'Not confirmed. The original record is kept.',
+  });
+  return state;
+}

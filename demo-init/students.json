@@ -1,0 +1,213 @@
+[
+  {
+    "key": "empty",
+    "alias": "demo-01-Empty plan and profile",
+    "packs": [],
+    "purpose": "Add activities, edit a profile, validate aliases and leave a dirty form.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "choice",
+    "alias": "demo-02-Choice Help and Finish",
+    "packs": ["object-recognition"],
+    "settings": {
+      "optionCount": 2,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    },
+    "purpose": "Choice answers, Help, retries, explicit Finish and star reward.",
+    "avatarKey": "AVATAR_2"
+  },
+  {
+    "key": "order",
+    "alias": "demo-03-Order Demo and Sound",
+    "packs": ["daily-sequences"],
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "LEAF"
+    },
+    "purpose": "Ordering, Undo, Check, demonstration and gesture-driven sound.",
+    "avatarKey": "AVATAR_1"
+  },
+  {
+    "key": "skip",
+    "alias": "demo-04-Skip and neutral result",
+    "packs": ["object-recognition"],
+    "purpose": "Immediate committed Skip and a neutral finished-with-skips result.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "stop",
+    "alias": "demo-05-Stop and unfinished items",
+    "packs": ["daily-sequences"],
+    "purpose": "Break, confirmed Stop, unfinished and unstarted questions.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "parallelA",
+    "alias": "demo-06-Parallel A choice",
+    "packs": ["object-recognition", "daily-sequences"],
+    "purpose": "First independent learner; management remains available.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "parallelB",
+    "alias": "demo-07-Parallel B order",
+    "packs": ["daily-sequences", "quantity-one-five"],
+    "purpose": "Second independent learner with different frozen activities.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "parallelC",
+    "alias": "demo-08-Parallel C count",
+    "packs": ["quantity-one-five", "object-recognition"],
+    "purpose": "Third independent learner; Skip and pause without affecting A/B.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "batchA",
+    "alias": "demo-09-Batch A successful update",
+    "packs": ["object-recognition"],
+    "purpose": "Successful recipient excluded from a later failed-only retry.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "batchB",
+    "alias": "demo-10-Batch B version conflict",
+    "packs": ["daily-sequences"],
+    "purpose": "A real competing update triggers optimistic version conflict.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "batchC",
+    "alias": "demo-11-Batch C failed-only retry",
+    "packs": ["quantity-one-five"],
+    "purpose": "Per-recipient results, latest-plan review and bounded retry.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "report",
+    "alias": "demo-12-Report three end states",
+    "packs": ["object-recognition", "daily-sequences", "quantity-one-five"],
+    "history": "mixed",
+    "purpose": "Prepared real reports: completed, skipped and stopped; all ten counters.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "leaf",
+    "alias": "demo-13-Report leaf and example",
+    "packs": ["daily-sequences"],
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "LEAF"
+    },
+    "history": "leaf",
+    "purpose": "Prepared real leaf reward and ordering demonstration evidence.",
+    "avatarKey": "AVATAR_1"
+  },
+  {
+    "key": "emptyReport",
+    "alias": "demo-14-Empty report and filters",
+    "packs": ["quantity-one-five"],
+    "purpose": "No personal results; null rates, date filters and empty lists.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "archived",
+    "alias": "demo-15-Archived read-only profile",
+    "packs": ["object-recognition"],
+    "archived": true,
+    "purpose": "Include archived, retained history and unavailable preparation.",
+    "avatarKey": "AVATAR_1",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  },
+  {
+    "key": "frozen",
+    "alias": "demo-16-Frozen versus next plan",
+    "packs": ["daily-sequences"],
+    "purpose": "Current frozen lesson versus the next plan/defaults; sound check.",
+    "avatarKey": "AVATAR_2",
+    "settings": {
+      "optionCount": 3,
+      "soundEnabled": false,
+      "celebrationEnabled": true,
+      "rewardKind": "STAR"
+    }
+  }
+]
