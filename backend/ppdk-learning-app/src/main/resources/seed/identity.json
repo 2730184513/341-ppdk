@@ -47,7 +47,7 @@
       "id": "e6f4e541-9aa9-545b-82c2-c7b4a2f582ef",
       "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
       "alias": "Demo 03",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
@@ -89,7 +89,7 @@
       "id": "fa2c0533-889b-5dc9-868f-188d8cfb3a16",
       "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
       "alias": "Demo 06",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
@@ -131,7 +131,7 @@
       "id": "8b39a74b-1e5b-5027-b2d6-648af295f274",
       "ownerTeacherId": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
       "alias": "Demo 09",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
@@ -173,7 +173,7 @@
       "id": "b8f248a9-45b5-5bf2-a48b-9bd9b14dbadb",
       "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
       "alias": "Demo 12",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
@@ -215,7 +215,7 @@
       "id": "f36df15e-dda2-510d-b9b4-47004a4f1044",
       "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
       "alias": "Demo 15",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
@@ -257,7 +257,7 @@
       "id": "af226dda-9bcd-5262-944b-f04fec8039d1",
       "ownerTeacherId": "dcac4a62-75c7-546c-baad-911b8ede23e0",
       "alias": "Demo 18",
-      "avatarKey": "AVATAR_3",
+      "avatarKey": "AVATAR_1",
       "settings": {
         "optionCount": 3,
         "soundEnabled": false,
