@@ -7,10 +7,11 @@ import edu.usm.ppdk.types.common.StudentId;
 import edu.usm.ppdk.types.common.TeacherId;
 import edu.usm.ppdk.types.exception.BusinessException;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Immutable student profile snapshot. The service and case coordinate owner authorization and row locking. */
+/** 不可变档案快照；拥有者授权与行锁由服务/Case 协作完成。 */
 public record StudentProfileAggregate(StudentId id, TeacherId ownerTeacherId, String alias,
                                       AvatarKeyVO avatarKey, SupportSettingsVO settings,
                                       Instant archivedAt, long version, Instant createdAt, Instant updatedAt) {
@@ -37,7 +38,7 @@ public record StudentProfileAggregate(StudentId id, TeacherId ownerTeacherId, St
         return new StudentProfileAggregate(id, owner, alias, avatar, settings, null, 1, now, now);
     }
 
-    /** A repeated seed must match the original definition. Ignore the first server timestamp during comparison and never reset it. */
+    /** 种子重放只接受同一定义；首次服务器时间不参与比较，也从不重置。 */
     public boolean sameSeedDefinition(StudentProfileAggregate seed) {
         return seed != null && id.equals(seed.id) && ownerTeacherId.equals(seed.ownerTeacherId)
                 && alias.equals(seed.alias) && avatarKey == seed.avatarKey && settings.equals(seed.settings)
@@ -51,7 +52,7 @@ public record StudentProfileAggregate(StudentId id, TeacherId ownerTeacherId, St
     public StudentProfileAggregate edit(long expectedVersion, StudentPatchVO patch, Instant now) {
         Objects.requireNonNull(patch, "Patch is required");
         Objects.requireNonNull(now, "Current time is required");
-        // Check the version first, even for unchanged fields or repeated archive requests, so a stale request cannot appear successful.
+        // 即使同值或重复归档也先校验版本，避免旧请求被误认为成功。
         if (expectedVersion != version) {
             throw new BusinessException("VERSION_MISMATCH", "Profile version does not match");
         }
@@ -68,8 +69,9 @@ public record StudentProfileAggregate(StudentId id, TeacherId ownerTeacherId, St
         if (nextAlias.equals(alias) && nextAvatar == avatarKey && nextSettings.equals(settings) && !archive) {
             return this;
         }
+        Instant effectiveNow = now.isBefore(updatedAt) ? updatedAt : now;
         return new StudentProfileAggregate(id, ownerTeacherId, nextAlias, nextAvatar, nextSettings,
-                archive ? now : null, Math.incrementExact(version), createdAt, now);
+                archive ? effectiveNow : null, Math.incrementExact(version), createdAt, effectiveNow);
     }
 
     private static String normalizeAlias(String alias) {
@@ -86,9 +88,9 @@ public record StudentProfileAggregate(StudentId id, TeacherId ownerTeacherId, St
                 throw BusinessException.invalid("alias", "Alias must contain valid Unicode text");
             }
         }
-        String normalized = alias.trim();
+        String normalized = Normalizer.normalize(alias.strip(), Normalizer.Form.NFC);
         int length = normalized.codePointCount(0, normalized.length());
-        if (length < 1 || length > 40) {
+        if (normalized.isBlank() || length < 1 || length > 40) {
             throw BusinessException.invalid("alias", "Alias must contain 1 to 40 Unicode code points");
         }
         return normalized;

@@ -8,6 +8,7 @@ import edu.usm.ppdk.infrastructure.dao.RepositoryCalls;
 import edu.usm.ppdk.infrastructure.dao.po.BrowserSessionPO;
 import edu.usm.ppdk.types.common.ContextId;
 import edu.usm.ppdk.types.common.TeacherId;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +27,15 @@ public final class BrowserSessionRepository implements IBrowserSessionRepository
         if (RepositoryCalls.run(() -> dao.updateSession(po(session))) != 1) {
             throw new IllegalStateException("Locked session disappeared");
         }
+    }
+    public void touchIfStale(UUID id, Instant lastSeenAt, Instant staleBefore) {
+        RepositoryCalls.run(() -> dao.touchSessionIfStale(id.toString(), lastSeenAt, staleBefore));
+    }
+    public int revokeActiveLearnerSessions(ContextId contextId, Instant revokedAt) {
+        return RepositoryCalls.run(() -> dao.revokeActiveLearnerSessions(contextId.value().toString(), revokedAt));
+    }
+    public int deleteExpiredOrRevokedBefore(Instant now, Instant cutoff, int limit) {
+        return RepositoryCalls.run(() -> dao.deleteExpiredOrRevokedSessions(now, cutoff, limit));
     }
 
     private BrowserSessionAggregate domain(BrowserSessionPO p) {

@@ -11,6 +11,7 @@ import edu.usm.ppdk.types.common.TeacherId;
 import edu.usm.ppdk.types.exception.BusinessException;
 
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 public final class StudentServiceImpl implements IStudentService {
@@ -25,7 +26,8 @@ public final class StudentServiceImpl implements IStudentService {
     @Override
     public StudentProfileAggregate create(StudentId id, TeacherId owner, String alias,
                                           AvatarKeyVO avatar, SupportSettingsVO settings) {
-        var profile = StudentProfileAggregate.create(id, owner, alias, avatar, settings, clock.instant());
+        var profile = StudentProfileAggregate.create(id, owner, alias, avatar, settings,
+                clock.instant().truncatedTo(ChronoUnit.MILLIS));
         repository.insert(profile);
         return profile;
     }
@@ -35,7 +37,7 @@ public final class StudentServiceImpl implements IStudentService {
         var before = repository.findOwnedForUpdate(owner, id)
                 .filter(profile -> profile.id().equals(id) && profile.ownerTeacherId().equals(owner))
                 .orElseThrow(() -> new BusinessException("RESOURCE_NOT_FOUND", "Student was not found"));
-        var after = before.edit(expectedVersion, patch, clock.instant());
+        var after = before.edit(expectedVersion, patch, clock.instant().truncatedTo(ChronoUnit.MILLIS));
         if (after != before && !repository.updateExpectedVersion(after, expectedVersion)) {
             throw new BusinessException("VERSION_MISMATCH", "Profile version does not match");
         }

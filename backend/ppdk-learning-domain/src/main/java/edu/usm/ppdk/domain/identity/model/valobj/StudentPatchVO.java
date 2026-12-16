@@ -2,7 +2,7 @@ package edu.usm.ppdk.domain.identity.model.valobj;
 
 import edu.usm.ppdk.types.exception.BusinessException;
 
-/** A null field here means it was omitted. The HTTP adapter rejects explicit JSON null. */
+/** null 表示未提供该字段；HTTP 适配层另行拒绝显式 JSON null。 */
 public record StudentPatchVO(String alias, AvatarKeyVO avatarKey, SupportSettingsVO settings, Boolean archived) {
     public StudentPatchVO {
         if (alias == null && avatarKey == null && settings == null && archived == null) {

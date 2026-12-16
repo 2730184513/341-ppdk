@@ -4,7 +4,7 @@ import org.springframework.core.env.Environment;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 
-/** Check the explicit environment, database, and role in addition to the seed switch. The connection string alone is insufficient. */
+/** 种子开关之外再次核对显式环境及实际数据库/角色，不能仅相信连接字符串。 */
 final class DemoSeedGuard {
     private DemoSeedGuard() { }
     static void requireOwnedDatabase(Environment environment,DataSource dataSource) throws SQLException {

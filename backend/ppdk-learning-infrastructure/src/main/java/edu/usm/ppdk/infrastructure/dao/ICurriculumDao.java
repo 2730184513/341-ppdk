@@ -1,5 +1,6 @@
 package edu.usm.ppdk.infrastructure.dao;
 
+import edu.usm.ppdk.infrastructure.dao.po.ActivitySummaryPO;
 import edu.usm.ppdk.infrastructure.dao.po.ActivityVersionPO;
 import edu.usm.ppdk.infrastructure.dao.po.PlanRowPO;
 import org.apache.ibatis.annotations.Mapper;
@@ -11,6 +12,7 @@ import java.util.List;
 public interface ICurriculumDao {
     ActivityVersionPO findActivity(@Param("id") String id, @Param("version") int version);
     List<ActivityVersionPO> listActivities();
+    List<ActivitySummaryPO> listActivitySummaries();
     int insertActivity(ActivityVersionPO activity);
     List<PlanRowPO> readPlan(@Param("student") String student, @Param("lock") boolean lock);
     int insertPlan(@Param("id") String id, @Param("student") String student, @Param("now") Instant now);

@@ -17,7 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 
-/** Seed one batch in a controlled transaction. For concurrent inserts of the same ID, wait, lock, and compare instead of replacing an existing profile. */
+/** 受控入口单批事务；同ID并发以INSERT冲突等待再锁后比较，不覆盖既有档案。 */
 @Service
 @Profile("db")
 public final class StudentSeedCaseImpl implements IStudentSeedCase {
@@ -37,7 +37,7 @@ public final class StudentSeedCaseImpl implements IStudentSeedCase {
                 if(!ids.add(profile.id()))throw BusinessException.invalid("students","Seed IDs must be unique");
                 if(!profiles.ownerExists(profile.ownerTeacherId()))throw conflict();
             }
-            // Use a fixed lock order so concurrent batches cannot lock records in opposite orders.
+            // 固定锁顺序使不同输入顺序的并发批次不会相互倒序锁住。
             for(var profile:decoded.stream().sorted(java.util.Comparator.comparing(p -> p.id().value())).toList()) {
                 if(!dryRun)profiles.insertIfAbsent(profile);
                 var existing=profiles.findByIdForUpdate(profile.id());

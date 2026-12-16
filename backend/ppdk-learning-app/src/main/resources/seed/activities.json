@@ -653,8 +653,8 @@
         },
         {
           "url": "/content/daily-sequences/v1/wash-hands-c1.svg",
-          "sha256": "d73367e2f5fb4088fad1d039a1757b692a0aab51f79c8777688c3c3f278c56a1",
-          "bytes": 565,
+          "sha256": "65e9b64f65bcd266f49eebb5bb500347a8c569f9c288c02b4b8e64c597c8b2f9",
+          "bytes": 796,
           "mediaType": "image/svg+xml"
         },
         {
@@ -665,8 +665,8 @@
         },
         {
           "url": "/content/daily-sequences/v1/wash-hands-c3.svg",
-          "sha256": "97d8d0e520e5213b2f8d9428527bd4c8ede4c6abade776f0bfcc0786d2a23802",
-          "bytes": 656,
+          "sha256": "24da13df6cf1853ffb18c5d98e64ec0ee277befda5bdd016d6795b9243d394e0",
+          "bytes": 1172,
           "mediaType": "image/svg+xml"
         },
         {
@@ -676,7 +676,625 @@
           "mediaType": "audio/wav"
         }
       ],
-      "digest": "e6ccde9558c2dfc4403fecf69d00b1c31ee6fe33eff3ad5447189cba8e26c5b5"
+      "digest": "7b98cca945197055753ef8b4874e9f99e0bca48cc72848798699a0b443819c9d"
+    },
+    {
+      "id": "everyday-communication",
+      "version": 1,
+      "title": "Everyday communication",
+      "type": "SELECT_ONE",
+      "schemaVersion": 1,
+      "locale": "en",
+      "itemCount": 4,
+      "items": [
+        {
+          "id": "drink-water",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for I want water.",
+          "instructionAudioUrl": "/content/everyday-communication/v1/drink-water.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Drink water",
+              "imageUrl": "/content/everyday-communication/v1/drink-water-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Read a book",
+              "imageUrl": "/content/everyday-communication/v1/drink-water-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Wear a hat",
+              "imageUrl": "/content/everyday-communication/v1/drink-water-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c1"
+        },
+        {
+          "id": "go-toilet",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for going to the toilet.",
+          "instructionAudioUrl": "/content/everyday-communication/v1/go-toilet.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Eat food",
+              "imageUrl": "/content/everyday-communication/v1/go-toilet-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Go to toilet",
+              "imageUrl": "/content/everyday-communication/v1/go-toilet-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Play ball",
+              "imageUrl": "/content/everyday-communication/v1/go-toilet-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c2"
+        },
+        {
+          "id": "take-break",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for taking a break.",
+          "instructionAudioUrl": "/content/everyday-communication/v1/take-break.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Write notes",
+              "imageUrl": "/content/everyday-communication/v1/take-break-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Pack a bag",
+              "imageUrl": "/content/everyday-communication/v1/take-break-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Take a break",
+              "imageUrl": "/content/everyday-communication/v1/take-break-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c3"
+        },
+        {
+          "id": "ask-help",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for asking for help.",
+          "instructionAudioUrl": "/content/everyday-communication/v1/ask-help.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Put on shoes",
+              "imageUrl": "/content/everyday-communication/v1/ask-help-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Ask for help",
+              "imageUrl": "/content/everyday-communication/v1/ask-help-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Close door",
+              "imageUrl": "/content/everyday-communication/v1/ask-help-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c2"
+        }
+      ],
+      "resources": [
+        {
+          "url": "/content/everyday-communication/v1/ask-help-c1.svg",
+          "sha256": "84ad02147b4847fb715aee312d967c60dbfeee4a0a9a666d0e4ea26d1e89f6ba",
+          "bytes": 671,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/ask-help-c2.svg",
+          "sha256": "527fb9c680662be7c098b663ce693cc38f1f3f21b7aeeb5af158197bbdd1b8a2",
+          "bytes": 1180,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/ask-help-c3.svg",
+          "sha256": "28ed65438289e8fd76495beea9baf748e7ee764a0e0ffd12ea4bd7fe71f25cec",
+          "bytes": 629,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/ask-help.wav",
+          "sha256": "da1e588ac7d24caa14c4acd5cfb175f4875ac7635c45468586662d513e615106",
+          "bytes": 217166,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/everyday-communication/v1/drink-water-c1.svg",
+          "sha256": "355da99ba09898c3b799d841cffb7c129b68cc41aeec515732762068876090b6",
+          "bytes": 1111,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/drink-water-c2.svg",
+          "sha256": "0b3f87fabad2caa4a7cecc1fc749a60639dda2d62703ca4a74af49999f314a23",
+          "bytes": 941,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/drink-water-c3.svg",
+          "sha256": "0fa3c9fd11e54f314ce562b9010d5ede15c72a74fc3514694ac8d5cea425da6a",
+          "bytes": 602,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/drink-water.wav",
+          "sha256": "c607f0bc5637d1064ad32dde45c9e0c4b8d70786021e0e2116a7252d38ceacd9",
+          "bytes": 258126,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/everyday-communication/v1/go-toilet-c1.svg",
+          "sha256": "76016d0c6c8d4706b4dac89f1a37a074528fe3ed97b8299758d0dda4becdd965",
+          "bytes": 832,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/go-toilet-c2.svg",
+          "sha256": "5d01b37a1e88a5dc83271eedb650f365a2051d995e7a9ba14dd280559d7c03f3",
+          "bytes": 931,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/go-toilet-c3.svg",
+          "sha256": "5df06e663aea93e2cacd73f9a244700d2ce2732b7468f418977c6655c252a381",
+          "bytes": 697,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/go-toilet.wav",
+          "sha256": "886266d0a79a0c18a9bd329364e5d7ede705869eb7addf17a5e5653f50c16ebd",
+          "bytes": 217166,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/everyday-communication/v1/take-break-c1.svg",
+          "sha256": "ee48c55bdb7158d8e5ae41e8b59388bb3d76083d7ff8a86cd66cd4eb5250f974",
+          "bytes": 1165,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/take-break-c2.svg",
+          "sha256": "e9e5673ef16a13263e1d451578b71e6a9059056e41c39c7f05eee3ee13579c67",
+          "bytes": 753,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/take-break-c3.svg",
+          "sha256": "afbd7acb46dfe0e575b91a322edebd91fd93f803c9c78a1457b3a0b6220ee624",
+          "bytes": 909,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/everyday-communication/v1/take-break.wav",
+          "sha256": "ad709711af3d07346f5451c6aed917b5576d65fe84dee729af3e3a5a43b4ee13",
+          "bytes": 217166,
+          "mediaType": "audio/wav"
+        }
+      ],
+      "digest": "27e9785653a97e2c8ece1669f0c6f5cc5a924185cadfbeba16119dc4f6b17301"
+    },
+    {
+      "id": "social-greetings",
+      "version": 1,
+      "title": "Social greetings",
+      "type": "SELECT_ONE",
+      "schemaVersion": 1,
+      "locale": "en",
+      "itemCount": 4,
+      "items": [
+        {
+          "id": "say-hello",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for saying hello.",
+          "instructionAudioUrl": "/content/social-greetings/v1/say-hello.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Sleep quietly",
+              "imageUrl": "/content/social-greetings/v1/say-hello-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Say hello",
+              "imageUrl": "/content/social-greetings/v1/say-hello-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Wash hands",
+              "imageUrl": "/content/social-greetings/v1/say-hello-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c2"
+        },
+        {
+          "id": "say-thank-you",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for saying thank you.",
+          "instructionAudioUrl": "/content/social-greetings/v1/say-thank-you.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Say thank you",
+              "imageUrl": "/content/social-greetings/v1/say-thank-you-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Sweep floor",
+              "imageUrl": "/content/social-greetings/v1/say-thank-you-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Drink juice",
+              "imageUrl": "/content/social-greetings/v1/say-thank-you-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c1"
+        },
+        {
+          "id": "wait-in-line",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for waiting in line.",
+          "instructionAudioUrl": "/content/social-greetings/v1/wait-in-line.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Paint picture",
+              "imageUrl": "/content/social-greetings/v1/wait-in-line-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Eat apple",
+              "imageUrl": "/content/social-greetings/v1/wait-in-line-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Wait in line",
+              "imageUrl": "/content/social-greetings/v1/wait-in-line-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c3"
+        },
+        {
+          "id": "share-with-friend",
+          "type": "SELECT_ONE",
+          "instruction": "Choose the picture for sharing with a friend.",
+          "instructionAudioUrl": "/content/social-greetings/v1/share-with-friend.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Share with a friend",
+              "imageUrl": "/content/social-greetings/v1/share-with-friend-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Ride a bus",
+              "imageUrl": "/content/social-greetings/v1/share-with-friend-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Water a plant",
+              "imageUrl": "/content/social-greetings/v1/share-with-friend-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c1"
+        }
+      ],
+      "resources": [
+        {
+          "url": "/content/social-greetings/v1/say-hello-c1.svg",
+          "sha256": "50d288679e15380f83f2ae40196bc46cf94c71b5f7b936a0ee5376077be84943",
+          "bytes": 1192,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-hello-c2.svg",
+          "sha256": "81350ba6e8d072a667ce2f652f4f01cd5d7868a83567cfcc275ebfd036842193",
+          "bytes": 1381,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-hello-c3.svg",
+          "sha256": "08ea2db2929daafc40966fcc321ceb50d11eb6ed0b7a451ce58829032fe240b3",
+          "bytes": 1432,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-hello.wav",
+          "sha256": "c723d1002fc0c7fafb8c0e6997ced38317201fd79b69d8d400cb7e01e76fc0f8",
+          "bytes": 172110,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-thank-you-c1.svg",
+          "sha256": "fc53dc9b3445d57673c14fbcaddeab3024a48048102fb227b77f7e39897772fb",
+          "bytes": 745,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-thank-you-c2.svg",
+          "sha256": "6e4fd3380f2ef118279178133dbe424c35c509c8e14283a943561a48f1ac7be9",
+          "bytes": 724,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-thank-you-c3.svg",
+          "sha256": "7ad0475d4b80cb5413a992f7e7fae8695dc5df379a5190ff7a3ab2ff7c4f9fcb",
+          "bytes": 971,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/say-thank-you.wav",
+          "sha256": "2a181c31e2e159d04b70643dbfc8282a84501c47f679ab6c5da4e69bd7365b38",
+          "bytes": 200782,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/social-greetings/v1/share-with-friend-c1.svg",
+          "sha256": "1c29597111c1d34f5d37bd941bd2f0d41be6b5e28e61dd6c655413c33071e953",
+          "bytes": 1295,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/share-with-friend-c2.svg",
+          "sha256": "402d6469f106420bb2a16fc64dc5559e59ddc4ad66ab7086fa61aee424a937dd",
+          "bytes": 964,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/share-with-friend-c3.svg",
+          "sha256": "443177ff65cd077b5e777f157ff4112293e95ddc34516f15def6fb251b523fd8",
+          "bytes": 1190,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/share-with-friend.wav",
+          "sha256": "7c4e4d6eea5de7f8fb753607f4c23b00401689b35ff0a37595af3d07e7f30ef7",
+          "bytes": 217166,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/social-greetings/v1/wait-in-line-c1.svg",
+          "sha256": "40130f73441feefeea429824eb74de476db927b1893f23411dde1ab14a9ace14",
+          "bytes": 826,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/wait-in-line-c2.svg",
+          "sha256": "d19f9a8c837432a293140e7b4842b4ca0e396de01b9c17fc0916e682fc86f2c4",
+          "bytes": 772,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/wait-in-line-c3.svg",
+          "sha256": "2775acd19c1336a7431fc2f788c410f49b729d3d885c1c62a357fc3894b42af3",
+          "bytes": 1109,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/social-greetings/v1/wait-in-line.wav",
+          "sha256": "c54d5275b12f60e0d50dae9ab66da95757283f504066b0965ef845e07580f5c5",
+          "bytes": 213070,
+          "mediaType": "audio/wav"
+        }
+      ],
+      "digest": "cc47b34e47205c25e274074abb31d22754bac0c32a1e5a04c947e2d41ad3be92"
+    },
+    {
+      "id": "asas-komunikasi-ms",
+      "version": 1,
+      "title": "Asas komunikasi",
+      "type": "SELECT_ONE",
+      "schemaVersion": 1,
+      "locale": "ms",
+      "itemCount": 4,
+      "items": [
+        {
+          "id": "minum-air",
+          "type": "SELECT_ONE",
+          "instruction": "Pilih gambar minum air.",
+          "instructionAudioUrl": "/content/asas-komunikasi-ms/v1/minum-air.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Buku",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minum-air-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Kasut",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minum-air-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Minum air",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minum-air-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c3"
+        },
+        {
+          "id": "ke-tandas",
+          "type": "SELECT_ONE",
+          "instruction": "Pilih gambar tandas.",
+          "instructionAudioUrl": "/content/asas-komunikasi-ms/v1/ke-tandas.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Tandas",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/ke-tandas-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Bola",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/ke-tandas-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Beg",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/ke-tandas-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c1"
+        },
+        {
+          "id": "minta-tolong",
+          "type": "SELECT_ONE",
+          "instruction": "Pilih gambar minta tolong.",
+          "instructionAudioUrl": "/content/asas-komunikasi-ms/v1/minta-tolong.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Makan",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minta-tolong-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Minta tolong",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minta-tolong-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Topi",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/minta-tolong-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c2"
+        },
+        {
+          "id": "berehat",
+          "type": "SELECT_ONE",
+          "instruction": "Pilih gambar berehat.",
+          "instructionAudioUrl": "/content/asas-komunikasi-ms/v1/berehat.wav",
+          "choices": [
+            {
+              "id": "c1",
+              "label": "Sudu",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/berehat-c1.svg"
+            },
+            {
+              "id": "c2",
+              "label": "Basuh tangan",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/berehat-c2.svg"
+            },
+            {
+              "id": "c3",
+              "label": "Berehat",
+              "imageUrl": "/content/asas-komunikasi-ms/v1/berehat-c3.svg"
+            }
+          ],
+          "correctChoiceId": "c3"
+        }
+      ],
+      "resources": [
+        {
+          "url": "/content/asas-komunikasi-ms/v1/berehat-c1.svg",
+          "sha256": "952a34360976e3f0c8dc502ba3cfae7bf1047f6754b8585c1ab2d12a2054f282",
+          "bytes": 482,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/berehat-c2.svg",
+          "sha256": "61e025447d9af353eee244eec491e22a14839d65ea3268b3e9471b45a4fee5ed",
+          "bytes": 1434,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/berehat-c3.svg",
+          "sha256": "7371c5c59e0101a673ebcb4108ad035642b015e7fe82f07e6b1417f17e25749f",
+          "bytes": 904,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/berehat.wav",
+          "sha256": "cccf5f18af02953990757e006739d882db1397429c06bae06118f498e89d9a20",
+          "bytes": 121022,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/ke-tandas-c1.svg",
+          "sha256": "85b81a3569386dd43857d7d14815eaabbeb22f18b70d33986ba2932a407fafb7",
+          "bytes": 925,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/ke-tandas-c2.svg",
+          "sha256": "d46d40489fa7003a18bf9f257b4e6999f60e3fbfe2dde97c364caf4cfd69a751",
+          "bytes": 651,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/ke-tandas-c3.svg",
+          "sha256": "e7e63280d989f79715952a40d334abfbe8dd35817ca1494c4ed26aa7e9517860",
+          "bytes": 746,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/ke-tandas.wav",
+          "sha256": "95f90c3bff7cd845d816fc991c0ded4a72f53e8f933b895be4716b4c5d41998d",
+          "bytes": 164660,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minta-tolong-c1.svg",
+          "sha256": "2f4bcdd99ad4d92b1663228f4c94f438a1965329b54d2419ffb01eea4edcf46a",
+          "bytes": 829,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minta-tolong-c2.svg",
+          "sha256": "f2f62582e4e8e5370228c9426f3bcef0b70f8be89fda7a0a0137bdab43fced1e",
+          "bytes": 1180,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minta-tolong-c3.svg",
+          "sha256": "08e9c911525b3fad9b99b9f88ef4a6eaae9d93b30c9c42b56d6ad6afd9e751fd",
+          "bytes": 596,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minta-tolong.wav",
+          "sha256": "b3adb79813e6af7d5cdbe18394d0cbef305bb21f0560ddbbf31e06c0c1f4a42b",
+          "bytes": 114766,
+          "mediaType": "audio/wav"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minum-air-c1.svg",
+          "sha256": "2705428492aac56f5023d5fc5ee269ec99217813404c7335ffc2f68ad7013adc",
+          "bytes": 934,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minum-air-c2.svg",
+          "sha256": "b4222f39f75285353f5d21638b9832245cd3e2b44c0658d2b9ad932f5bbba35e",
+          "bytes": 664,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minum-air-c3.svg",
+          "sha256": "bfe0cf80a67b42f1ac70838c8e92181959100332c815c9df1000ed5bc2015100",
+          "bytes": 1109,
+          "mediaType": "image/svg+xml"
+        },
+        {
+          "url": "/content/asas-komunikasi-ms/v1/minum-air.wav",
+          "sha256": "7848a20a5d23a3b9b4516168c761d41ba6af4588fe351a7b310b697f9b0baebf",
+          "bytes": 110670,
+          "mediaType": "audio/wav"
+        }
+      ],
+      "digest": "079c9435c98310479bf0d78e8207d5bd29e878d5f289e0089fd31f1f97b0393e"
     }
   ]
 }

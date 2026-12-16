@@ -1,0 +1,56 @@
+package edu.usm.ppdk.test.unit;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import edu.usm.ppdk.trigger.http.ApiProblems;
+import edu.usm.ppdk.types.exception.BusinessException;
+import edu.usm.ppdk.types.exception.StorageFailure;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import java.sql.SQLException;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ApiProblemsTest {
+    @Test void internalErrorsLogStackTraceAtErrorLevelWithoutLeakingDetailsToClient() throws Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger(ApiProblems.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            var problems = new ApiProblems();
+            var request = new MockHttpServletRequest("GET", "/api/v1/students");
+            var response = new MockHttpServletResponse();
+            var boom = new IllegalStateException("internal-db-detail-never-in-http-body");
+            problems.write(request, response, boom);
+            assertEquals(500, response.getStatus());
+            assertEquals("no-store", response.getHeader("Cache-Control"));
+            assertFalse(response.getContentAsString().contains("internal-db-detail"));
+            assertFalse(response.getContentAsString().contains("IllegalStateException"));
+            assertTrue(appender.list.stream().anyMatch(e -> e.getLevel() == Level.ERROR
+                    && e.getThrowableProxy() != null
+                    && e.getThrowableProxy().getClassName().equals(IllegalStateException.class.getName())));
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test void unavailableStorageFailureMapsTo503WithRetryAfterAndClientErrorsWarnWithoutStack() throws Exception {
+        var problems = new ApiProblems();
+        var req503 = new MockHttpServletRequest("GET", "/api/v1/students");
+        var res503 = new MockHttpServletResponse();
+        problems.write(req503, res503, new StorageFailure(StorageFailure.Kind.UNAVAILABLE, new SQLException("PG down", "57P01")));
+        assertEquals(503, res503.getStatus());
+        assertEquals("1", res503.getHeader("Retry-After"));
+        assertTrue(res503.getContentAsString().contains("\"RETRYABLE_FAILURE\""));
+
+        var req422 = new MockHttpServletRequest("POST", "/api/v1/students");
+        var res422 = new MockHttpServletResponse();
+        problems.write(req422, res422, BusinessException.invalid("avatarKey", "Invalid avatar key"));
+        assertEquals(422, res422.getStatus());
+        assertTrue(res422.getContentAsString().contains("\"avatarKey\""));
+    }
+}

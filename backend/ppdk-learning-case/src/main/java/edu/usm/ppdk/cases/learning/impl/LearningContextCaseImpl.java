@@ -22,7 +22,7 @@ import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
 
-/** Lock session, student, then context. Re-read the existing record after a primary-key conflict only after the full rollback. */
+/** 统一锁序Session→Student→Context；PK竞争仅在完整回滚后重读原记录。 */
 @Service
 @Profile("db")
 public final class LearningContextCaseImpl implements ILearningContextCase {
@@ -42,6 +42,15 @@ public final class LearningContextCaseImpl implements ILearningContextCase {
     }
     public PrepareContextResultDTO prepare(CallerSecurityDTO caller,PrepareContextRequestDTO r) {
         var command=new PrepareContextCommandEntity(new ContextId(r.contextId()),new StudentId(r.studentId()),r.planRevisionId(),r.expectedProfileVersion(),r.deviceId());
+        // 在获取任何 FOR UPDATE 行锁与事务前无锁预检并完成静态媒体 I/O 与 SHA-256 校验（BE-07）。
+        var preSession=requireUnlocked(caller,true);
+        if(contexts.reference(command.contextId()).isEmpty()) {
+            var preProfile=identity.requireOwnedStudent(preSession.teacherId(),command.studentId(),false);
+            if(!preProfile.archived() && preProfile.version()==command.expectedProfileVersion()) {
+                var prePlan=curriculum.requireCurrentExecutablePlan(preProfile,command.planRevisionId(),command.expectedProfileVersion());
+                bundles.verifyActivities(prePlan.activities());
+            }
+        }
         try { return transactions.execute(() -> prepareInTransaction(caller,command,false)); }
         catch(StorageFailure failure) {
             if(failure.kind()!=StorageFailure.Kind.CONFLICT || failure.conflictTarget()!=StorageFailure.ConflictTarget.CONTEXT_ID)throw failure;
@@ -58,11 +67,11 @@ public final class LearningContextCaseImpl implements ILearningContextCase {
         }
         if(recovery)throw new StorageFailure(StorageFailure.Kind.UNAVAILABLE,null);
         var profile=identity.requireOwnedStudent(session.teacherId(),command.studentId(),true);
-        // Recheck after locking the same parent row. For conflicts across parent rows, use the unique key and recover in a new transaction.
+        // 同父行等待者拿锁后重查；跨父行竞争由唯一键及外层新事务恢复。
         reference=contexts.reference(command.contextId());
         if(reference.isPresent()) {
             requireReference(session,reference.get());
-            // If the new record belongs to another student, compare and reject it without taking a second parent lock out of order.
+            // 若新出现的原记录属于另一学生，只读比较后拒绝，不倒序取得第二父锁。
             var replay=contexts.replay(contexts.load(command.contextId(),reference.get().studentId().equals(command.studentId())),session.teacherId(),command);
             sessions.recordSuccessfulRequest(session);return new PrepareContextResultDTO(LearningViews.context(replay),false);
         }
@@ -84,6 +93,20 @@ public final class LearningContextCaseImpl implements ILearningContextCase {
         });
     }
     public ActivationReceiptResponseDTO activate(CallerSecurityDTO caller,UUID id,String digest) {
+        // 在获取 FOR UPDATE 行锁事务前完成无锁授权预检与不可变媒体资源 SHA-256 校验（BE-07）。
+        var preSession=requireUnlocked(caller,false);
+        var preRef=reference(new ContextId(id));
+        requireReference(preSession,preRef);
+        if(preSession.mode()==SessionModeVO.TEACHER) {
+            var preProfile=identity.requireOwnedStudent(preRef.ownerTeacherId(),preRef.studentId(),false);
+            var preContext=contexts.load(preRef.id(),false);
+            var prePrincipal=preSession.principal(clock.instant());
+            preContext.requireActivationAllowed(prePrincipal,preProfile,digest);
+            if(preContext.status()==ContextStatusVO.PREPARED) {
+                curriculum.requireCurrentExecutablePlan(preProfile,preContext.preparation().planRevisionId(),preContext.preparation().expectedProfileVersion());
+            }
+            bundles.verifyResources(preContext.bundle());
+        }
         try {
             return transactions.execute(() -> {
                 var session=require(caller,true,false);var reference=reference(new ContextId(id));requireReference(session,reference);
@@ -92,8 +115,6 @@ public final class LearningContextCaseImpl implements ILearningContextCase {
                 context.requireActivationAllowed(principal,profile,digest);
                 var plan=context.status()==ContextStatusVO.PREPARED
                         ? curriculum.requireCurrentExecutablePlan(profile,context.preparation().planRevisionId(),context.preparation().expectedProfileVersion()) : null;
-                // Validate the actual assets independently of the current plan. A failure rolls back the state and privilege changes.
-                if(session.mode()==SessionModeVO.TEACHER)bundles.verifyResources(context.bundle());
                 var after=contexts.activate(context,principal,profile,plan,digest);
                 sessions.downgradeToLearner(session,after.id());
                 return new ActivationReceiptResponseDTO(id,"LEARNER",after.activatedAt(),context.status()==ContextStatusVO.ACTIVE);
@@ -105,15 +126,24 @@ public final class LearningContextCaseImpl implements ILearningContextCase {
         }
     }
     public ContextInfoResponseDTO close(CallerSecurityDTO caller,UUID id) {
-        return transactions.execute(() -> {
+        var closed = transactions.execute(() -> {
             var session=require(caller,true,true);var reference=reference(new ContextId(id));requireReference(session,reference);
             identity.requireOwnedStudent(session.teacherId(),reference.studentId(),true);
             var after=contexts.close(contexts.load(reference.id(),true),session.teacherId());
-            sessions.recordSuccessfulRequest(session);return LearningViews.context(after);
+            sessions.recordSuccessfulRequest(session);return after;
         });
+        // 主关闭事务提交后再独立事务撤销绑定该 Context 的活跃 LEARNER 会话，避免与 Session→Student→Context 锁序形成环路，且不影响 TEACHER 会话。
+        transactions.execute(() -> {
+            sessions.revokeActiveLearnerSessions(closed.id());
+            return null;
+        });
+        return LearningViews.context(closed);
     }
     private BrowserSessionAggregate require(CallerSecurityDTO caller,boolean write,boolean teacherOnly) {
         return sessions.require(credentials.hash(caller.credential()),caller.csrfToken(),teacherOnly?Set.of(SessionModeVO.TEACHER):Set.of(SessionModeVO.TEACHER,SessionModeVO.LEARNER),write,false);
+    }
+    private BrowserSessionAggregate requireUnlocked(CallerSecurityDTO caller,boolean teacherOnly) {
+        return sessions.requireUnlocked(credentials.hash(caller.credential()),caller.csrfToken(),teacherOnly?Set.of(SessionModeVO.TEACHER):Set.of(SessionModeVO.TEACHER,SessionModeVO.LEARNER),true,false);
     }
     private ContextReferenceVO reference(ContextId id) {
         return contexts.reference(id).orElseThrow(() -> new BusinessException("RESOURCE_NOT_FOUND","Context was not found"));

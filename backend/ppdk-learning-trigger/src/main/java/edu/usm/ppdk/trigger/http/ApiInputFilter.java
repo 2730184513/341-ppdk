@@ -39,7 +39,7 @@ public final class ApiInputFilter extends OncePerRequestFilter {
                 }
                 Object body;
                 try {
-                    // Disable UTF-16 and UTF-32 autodetection to enforce the UTF-8 protocol and byte limit.
+                    // 不能让byte解析器自动探测UTF-16/32而绕过UTF-8协议和字节上限。
                     String document=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                             .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
                     if(document.startsWith("\uFEFF"))document=document.substring(1);

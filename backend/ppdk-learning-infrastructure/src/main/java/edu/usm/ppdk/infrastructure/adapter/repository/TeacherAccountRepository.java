@@ -16,7 +16,7 @@ public final class TeacherAccountRepository implements ITeacherAccountRepository
     public TeacherAccountRepository(IIdentityDao dao) { this.dao = dao; }
 
     public Optional<TeacherAccountEntity> findByUsername(UsernameVO username) {
-        // PostgreSQL text cannot store NUL, so this input cannot identify a stored account. Still run dummy password verification.
+        // PostgreSQL text 无法保存 NUL，此输入不可能匹配已有账户；仍由密码端口执行 dummy 验证。
         if (username.value().indexOf('\0') >= 0) return Optional.empty();
         return Optional.ofNullable(RepositoryCalls.run(() -> dao.findTeacher(username.value())))
                 .map(p -> new TeacherAccountEntity(new TeacherId(UUID.fromString(p.id())), new UsernameVO(p.username()), p.passwordHash(), p.enabled()));

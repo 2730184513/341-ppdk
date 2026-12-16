@@ -1,15 +1,5 @@
 /**
- * This package contains a small set of shared framework-independent types.
- * Use ITraceIdProvider for the example shared interface.
- * Depend only on the JDK and avoid business module and framework dependencies.
- * Extract only types genuinely shared across modules. Keep business models in Domain.
- * Examples are illustrative. Implement the collaborators and put each public type in its own file.
+ * PPDK Learning 跨模块极简公共原语根包（无框架依赖）。
+ * 仅承载共享稳定身份标识（{@code common}）与领域无关的业务/存储失败基型（{@code exception}）。
  */
 package edu.usm.ppdk.types;
-
-/* BEGIN PACKAGE EXAMPLE
-// This commented example is excluded from compilation and provides no runtime behavior or integration.
-public interface ITraceIdProvider {
-    String currentTraceId();
-}
-END PACKAGE EXAMPLE */

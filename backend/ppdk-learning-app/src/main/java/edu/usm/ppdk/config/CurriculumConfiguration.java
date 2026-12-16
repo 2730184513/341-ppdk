@@ -24,8 +24,9 @@ import java.time.Clock;
 @Profile("db")
 public class CurriculumConfiguration {
     @Bean public ActivityDefinitionCodec activityDefinitionCodec(){return new ActivityDefinitionCodec();}
-    @Bean public ContentDefinitionPort contentDefinitionPort(ActivityDefinitionCodec codec){
-        return new ContentDefinitionPort(codec,new ContentResourceVerifier(getClass().getClassLoader()));
+    @Bean public ContentResourceVerifier contentResourceVerifier(){return new ContentResourceVerifier(getClass().getClassLoader());}
+    @Bean public ContentDefinitionPort contentDefinitionPort(ActivityDefinitionCodec codec, ContentResourceVerifier verifier){
+        return new ContentDefinitionPort(codec,verifier);
     }
     @Bean public StudentProfileRepository studentProfiles(IStudentDao dao){return new StudentProfileRepository(dao);}
     @Bean public StudentServiceImpl studentService(IStudentProfileRepository profiles,Clock clock){return new StudentServiceImpl(profiles,clock);}

@@ -2,7 +2,7 @@ package edu.usm.ppdk.infrastructure.dao.po;
 
 import java.time.Instant;
 
-/** Use total for single-statement pagination. The LEFT JOIN sentinel permits null row fields on an empty page. */
+/** total仅用于单statement分页；空页的LEFT JOIN哨兵允许其他列为空。 */
 public record StudentProfilePO(String id, String ownerTeacherId, String alias, String avatarKey,
                                 Integer optionCount, Boolean soundEnabled, Boolean celebrationEnabled,
                                 String rewardKind, Instant archivedAt, Long version, Instant createdAt,

@@ -21,9 +21,9 @@ public final class TeacherCaseSupport {
     }
     public <T> T execute(CallerSecurityDTO caller, boolean write, Function<TeacherId,T> action) {
         return transactions.execute(() -> {
-            var locked = sessions.require(credentials.hash(caller.credential()), caller.csrfToken(), Set.of(SessionModeVO.TEACHER), write, false);
-            T result = action.apply(locked.teacherId());
-            sessions.recordSuccessfulRequest(locked);
+            var session = sessions.require(credentials.hash(caller.credential()), caller.csrfToken(), Set.of(SessionModeVO.TEACHER), write, false);
+            T result = action.apply(session.teacherId());
+            sessions.recordSuccessfulRequest(session);
             return result;
         });
     }

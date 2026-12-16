@@ -1,6 +1,6 @@
 package edu.usm.ppdk.types.exception;
 
-/** Classifies port failures. Keep SQLSTATE and framework exceptions in the internal cause chain. */
+/** 端口失败分类，SQLSTATE/框架异常只保留在不向外输出的技术 cause 链。 */
 public final class StorageFailure extends RuntimeException {
     public enum Kind { RETRYABLE, UNAVAILABLE, CONFLICT, OTHER }
     public enum ConflictTarget { UNSPECIFIED, CONTEXT_ID, ACTIVE_CONTEXT, ATTEMPT_ID }

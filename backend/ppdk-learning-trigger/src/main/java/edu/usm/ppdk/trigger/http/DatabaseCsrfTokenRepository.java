@@ -8,14 +8,14 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.DefaultCsrfToken;
 import java.util.UUID;
 
-/** Read only the current secret supplied by the case. Only readCsrf may create an anonymous database session. */
+/** 只读取 Case 提供的当前秘密；只有 readCsrf Case 能创建数据库匿名会话。 */
 public final class DatabaseCsrfTokenRepository implements CsrfTokenRepository {
     public CsrfToken loadToken(HttpServletRequest request) {
         var snapshot = (SessionSecurityDTO) request.getAttribute(SessionAuthenticationFilter.SESSION);
         return snapshot == null || snapshot.csrfToken() == null ? null : token(snapshot.csrfToken());
     }
     public CsrfToken generateToken(HttpServletRequest request) {
-        // With no session, the unissued random placeholder stays out of the database. The login case rejects a missing session.
+        // 无会话时的未发布随机占位不会写库；login Case 还会拒绝缺失会话。
         return token(UUID.randomUUID().toString());
     }
     public void saveToken(CsrfToken token, HttpServletRequest request, HttpServletResponse response) { }

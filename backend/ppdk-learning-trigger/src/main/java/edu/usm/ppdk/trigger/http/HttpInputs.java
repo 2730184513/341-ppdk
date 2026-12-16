@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.time.*;
 import java.util.regex.Pattern;
 
-/** Validate HTTP syntax and JSON shape here. Case and Domain validate business values and object authorization. */
+/** HTTP语法与JSON形状；业务值和对象授权仍由Case/Domain负责。 */
 public final class HttpInputs {
     private static final Pattern INSTANT=Pattern.compile("(?i)([0-9]{4}-[0-9]{2}-[0-9]{2}[T][0-9]{2}:[0-9]{2}:[0-9]{2})(?:\\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})");
     private HttpInputs() { }

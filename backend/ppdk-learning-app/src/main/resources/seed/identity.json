@@ -3,13 +3,13 @@
   "teachers": [
     {
       "id": "eceefd47-6cdf-5c63-b615-9380a7ac8207",
-      "username": "341-ppdK",
+      "username": "demo-a",
       "passwordEnv": "PPDK_DEMO_PASSWORD_A",
       "enabled": true
     },
     {
       "id": "dcac4a62-75c7-546c-baad-911b8ede23e0",
-      "username": "341-ppdK-b",
+      "username": "demo-b",
       "passwordEnv": "PPDK_DEMO_PASSWORD_B",
       "enabled": true
     }
@@ -296,5 +296,5 @@
       "version": 1
     }
   ],
-  "loadPolicy": "insert absent IDs; existing differing record conflict, never overwrite actual history; demo teacher usernames come from this file"
+  "loadPolicy": "insert absent IDs; existing differing record conflict, never overwrite actual history; usernames reserved demo-*"
 }

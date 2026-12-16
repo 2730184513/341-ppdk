@@ -34,7 +34,7 @@ CREATE TABLE browser_session (
     credential_hash char(64) NOT NULL UNIQUE CHECK (credential_hash ~ '^[0-9a-f]{64}$'),
     mode varchar(16) NOT NULL CHECK (mode IN ('ANONYMOUS', 'TEACHER', 'LEARNER')),
     teacher_id uuid REFERENCES teacher(id),
-    -- V4 adds the context foreign key after creating learning_context.
+    -- Context 外键由 V4 在创建 learning_context 后增加。
     context_id uuid,
     csrf_secret varchar(128) NOT NULL CHECK (csrf_secret ~ '^[A-Za-z0-9_-]{43}$'),
     created_at timestamptz(3) NOT NULL,

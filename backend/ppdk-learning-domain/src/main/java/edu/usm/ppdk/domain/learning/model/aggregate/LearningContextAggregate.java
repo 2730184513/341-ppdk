@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** The status may change. The original preparation and bundle remain immutable. Methods return new values and do not start transactions. */
+/** 状态可迁移，原prepare与bundle永久不变；方法只返回新值，不开启事务。 */
 public record LearningContextAggregate(PrepareContextCommandEntity preparation, TeacherId ownerTeacherId, UUID planId,
                                        String canonicalPrepare, LearningBundleVO bundle, ContextStatusVO status,
                                        Instant createdAt, Instant activatedAt, Instant closedAt) {
@@ -76,7 +76,7 @@ public record LearningContextAggregate(PrepareContextCommandEntity preparation, 
         if (profile.archived()) throw new BusinessException("STUDENT_ARCHIVED", "Archived students cannot activate learning");
         if (!profile.id().equals(preparation.studentId()) || !profile.ownerTeacherId().equals(ownerTeacherId)) throw new IllegalArgumentException("Wrong locked student");
     }
-    /** For adult help in a known context, verify the original teacher before revoking the learner session. */
+    /** 已知Context的成人帮助必须先核对原教师；不能先撤销学习会话。 */
     public void requireTeacherHelp(SessionPrincipalVO learner, TeacherId teacher) {
         requireAccess(learner);
         if (learner.mode() != SessionModeVO.LEARNER) {

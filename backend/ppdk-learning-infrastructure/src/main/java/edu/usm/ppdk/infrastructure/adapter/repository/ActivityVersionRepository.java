@@ -4,6 +4,7 @@ import edu.usm.ppdk.domain.curriculum.adapter.repository.IActivityImportReposito
 import edu.usm.ppdk.domain.curriculum.adapter.repository.IActivityVersionRepository;
 import edu.usm.ppdk.domain.curriculum.model.aggregate.ActivityVersionAggregate;
 import edu.usm.ppdk.domain.curriculum.model.valobj.ActivityKeyVO;
+import edu.usm.ppdk.domain.curriculum.model.valobj.ActivitySummaryVO;
 import edu.usm.ppdk.infrastructure.adapter.port.ActivityDefinitionCodec;
 import edu.usm.ppdk.infrastructure.dao.ICurriculumDao;
 import edu.usm.ppdk.infrastructure.dao.RepositoryCalls;
@@ -22,6 +23,12 @@ public final class ActivityVersionRepository implements IActivityVersionReposito
     }
     public List<ActivityVersionAggregate> findAll() {
         return RepositoryCalls.run(dao::listActivities).stream().map(this::domain).toList();
+    }
+    public List<ActivitySummaryVO> findAllSummaries() {
+        return RepositoryCalls.run(dao::listActivitySummaries).stream()
+                .map(p -> new ActivitySummaryVO(new ActivityKeyVO(p.activityId(), p.version()),
+                        p.title(), p.type(), p.schemaVersion(), p.locale(), p.itemCount(), p.digest()))
+                .toList();
     }
     public void insertImmutable(ActivityVersionAggregate activity, Instant now) {
         String json = codec.write(activity);

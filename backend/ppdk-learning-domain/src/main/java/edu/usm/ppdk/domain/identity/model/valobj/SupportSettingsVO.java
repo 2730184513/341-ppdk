@@ -2,7 +2,7 @@ package edu.usm.ppdk.domain.identity.model.valobj;
 
 import edu.usm.ppdk.types.exception.BusinessException;
 
-/** Complete settings value. Replace it atomically without merging individual fields from the old object. */
+/** 完整设置值，替换时不与旧对象作字段合并。 */
 public record SupportSettingsVO(int optionCount, boolean soundEnabled,
                                 boolean celebrationEnabled, RewardKindVO rewardKind) {
     public SupportSettingsVO {

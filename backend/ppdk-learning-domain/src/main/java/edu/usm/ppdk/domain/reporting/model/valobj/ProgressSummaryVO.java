@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Objects;
 
-/** Use integer totals for statistics instead of averaging the percentage from each attempt. */
+/** 统计只使用整数累计值，不平均每次练习的百分比。 */
 public record ProgressSummaryVO(CountsVO counts,long completedCount,long finishedWithSkipsCount,long endedEarlyCount,long rewardCount,Instant latestReceivedAt) {
     public ProgressSummaryVO {
         Objects.requireNonNull(counts);

@@ -5,7 +5,7 @@ import edu.usm.ppdk.types.common.StudentId;
 import edu.usm.ppdk.types.common.TeacherId;
 import java.util.Optional;
 
-/** Use only for controlled seeding. Normal use cases must query by owner, and the calling case owns the transaction. */
+/** 仅受控种子使用；不向普通用例开放无owner查询，事务由外层Case持有。 */
 public interface IStudentSeedRepository {
     boolean ownerExists(TeacherId owner);
     void insertIfAbsent(StudentProfileAggregate profile);

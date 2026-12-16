@@ -7,6 +7,7 @@ import edu.usm.ppdk.domain.identity.adapter.repository.ITeacherAccountRepository
 import edu.usm.ppdk.domain.identity.service.impl.AuthenticationServiceImpl;
 import edu.usm.ppdk.domain.identity.service.impl.SessionServiceImpl;
 import edu.usm.ppdk.domain.identity.service.impl.LoginAttemptLimiter;
+import edu.usm.ppdk.domain.identity.service.impl.TeacherSeedServiceImpl;
 import edu.usm.ppdk.infrastructure.adapter.port.CredentialPort;
 import edu.usm.ppdk.infrastructure.adapter.port.PasswordPort;
 import edu.usm.ppdk.infrastructure.adapter.repository.BrowserSessionRepository;
@@ -30,6 +31,9 @@ public class IdentityConfiguration {
     }
     @Bean public AuthenticationServiceImpl authenticationService(ITeacherAccountRepository teachers, IPasswordPort passwords) {
         return new AuthenticationServiceImpl(teachers, passwords);
+    }
+    @Bean public TeacherSeedServiceImpl teacherSeedService(ITeacherAccountRepository teachers, IPasswordPort passwords, Clock clock) {
+        return new TeacherSeedServiceImpl(teachers, passwords, clock);
     }
     @Bean public LoginAttemptLimiter loginAttemptLimiter() { return new LoginAttemptLimiter(); }
 }

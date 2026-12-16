@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Read the demo password only for the explicit seed command. Ordinary startup and tests do not load secrets or demo seed data. */
+/** 显式命令开关才读取演示密码；普通启动/测试不会自动加载秘密或业务种子。 */
 @Configuration(proxyBeanMethods = false)
 @Profile("db")
 public class IdentitySeedConfiguration {

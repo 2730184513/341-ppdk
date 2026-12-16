@@ -1,6 +1,6 @@
--- Migrate the displayed avatar only. Preserve all keys, relationships, versions, and attempt, item, and reward facts.
--- Match LearningBundlePort's recursively ordered, whitespace-free JSON digest. Do not hash jsonb::text directly.
--- Escape JSON strings using Jackson defaults, including uppercase hexadecimal control characters.
+-- 仅迁移显示头像；保留所有主键、关系、版本及Attempt/Item/Reward事实。
+-- 摘要规则与LearningBundlePort的递归有序、无空白JSON一致；禁止直接hash jsonb::text。
+-- JSON字符串按Jackson默认规则转义（包括大写十六进制控制字符）。
 CREATE FUNCTION pg_temp.r3_json_string(value text) RETURNS text
 LANGUAGE plpgsql IMMUTABLE STRICT AS $$
 DECLARE result text := '"'; char_value text; code integer; char_index integer;

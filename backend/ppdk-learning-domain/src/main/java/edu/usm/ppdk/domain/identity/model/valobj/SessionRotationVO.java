@@ -2,7 +2,7 @@ package edu.usm.ppdk.domain.identity.model.valobj;
 
 import edu.usm.ppdk.domain.identity.model.aggregate.BrowserSessionAggregate;
 
-/** For a case to give the HTTP adapter a new cookie. Keep the full object out of serialized responses. */
+/** 仅供Case向HTTP入口交付新Cookie，不允许整体序列化。 */
 public record SessionRotationVO(BrowserSessionAggregate session, String credential) {
     @Override public String toString() { return "SessionRotationVO[redacted]"; }
 }

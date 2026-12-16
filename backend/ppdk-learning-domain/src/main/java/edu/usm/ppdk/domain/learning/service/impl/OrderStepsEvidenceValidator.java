@@ -7,7 +7,7 @@ import edu.usm.ppdk.domain.learning.model.valobj.*;
 import edu.usm.ppdk.domain.learning.service.IItemEvidenceValidator;
 import java.util.HashSet;
 
-/** Three-card checks and demonstrations are distinct evidence. After showing the demonstration, reject a new independent answer. */
+/** 三卡检查和示范是不同证据；披露示范后不能再提交独立答案。 */
 public final class OrderStepsEvidenceValidator implements IItemEvidenceValidator {
     public EvidenceFormatVO format() {return new EvidenceFormatVO("ORDER_STEPS",1,1);}
     public ItemOutcomeVO replay(ActivityItemEntity authored,SupportSettingsVO settings,ItemEvidenceEntity evidence) {

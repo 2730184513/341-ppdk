@@ -1,5 +1,11 @@
 server:
   port: 0
+ppdk:
+  rate-limit:
+    anonymous-csrf:
+      max-requests: 10000
+  session-cleanup:
+    enabled: false
 logging:
   level:
     root: WARN

@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.*;
 
-/** Read the report through one SQL projection. Render attempt details from verified, frozen evidence without revalidating it. */
+/** 单SQL报告投影；原明细沿用已验证的冻结证据读取，不调用当前验证器。 */
 public final class ProgressQueryPort implements IProgressQueryPort {
     private final IProgressDao dao;private final AttemptRepository attempts;private final AttemptDocumentPort documents;
     private final JsonMapper json=JsonMapper.builder().build();

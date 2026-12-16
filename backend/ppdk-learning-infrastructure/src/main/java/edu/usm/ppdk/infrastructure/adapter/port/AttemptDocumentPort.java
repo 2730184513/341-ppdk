@@ -17,11 +17,14 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** Validate the document shape and encode canonical JSON. Event replay belongs elsewhere, and jsonb text is not canonical input. */
+/** 严格文档结构与项目规范JSON；不做事件重放，也不把jsonb文本当规范原文。 */
 public final class AttemptDocumentPort implements IAttemptDocumentPort {
     private final JsonMapper json=JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+    private final EvidenceAnswerCodecRegistry answerCodecs;
     private static final DateTimeFormatter UTC_MILLIS=new DateTimeFormatterBuilder().appendInstant(3).toFormatter();
     private static final Pattern DATE=Pattern.compile("^(\\d{4}-\\d{2}-\\d{2}[Tt]\\d{2}:\\d{2}:\\d{2})(?:\\.(\\d+))?([Zz]|[+-]\\d{2}:\\d{2})$");
+    public AttemptDocumentPort() {this(EvidenceAnswerCodecRegistry.defaults());}
+    public AttemptDocumentPort(EvidenceAnswerCodecRegistry answerCodecs) {this.answerCodecs=Objects.requireNonNull(answerCodecs,"answerCodecs is required");}
     public AttemptEnvelopeEntity decode(Map<String,Object> document) {return decodeObject(document);}
     public AttemptEnvelopeEntity read(String document) {return decodeObject(object(json.readValue(document,Object.class),"$"));}
     private AttemptEnvelopeEntity decodeObject(Map<?,?> d) {
@@ -44,12 +47,8 @@ public final class AttemptDocumentPort implements IAttemptDocumentPort {
             fields(e,eventKind==EvidenceKindVO.ANSWER?Set.of("seq","kind","answer"):Set.of("seq","kind"),at);
             EvidenceAnswerVO answer=null;
             if(eventKind==EvidenceKindVO.ANSWER) {
-                var a=object(e.get("answer"),at+".answer");String type=text(a,"type",at+".answer.type",32);
-                if(type.equals("SELECT_ONE")) {fields(a,Set.of("type","selectedChoiceId"),at+".answer");answer=new SelectAnswerVO(text(a,"selectedChoiceId",at+".answer.selectedChoiceId",64));}
-                else if(type.equals("ORDER_STEPS")) {
-                    fields(a,Set.of("type","orderedCardIds"),at+".answer");var cards=array(a.get("orderedCardIds"),at+".answer.orderedCardIds",3,3).stream().map(v->string(v,at+".answer.orderedCardIds",64)).toList();
-                    if(cards.stream().distinct().count()!=3)throw invalid(at+".answer.orderedCardIds");answer=new OrderAnswerVO(cards);
-                } else throw invalid(at+".answer.type");
+                var a=object(e.get("answer"),at+".answer");
+                answer=answerCodecs.read(a,at+".answer");
             }
             events.add(new EvidenceEventVO((int)number(e,"seq",at+".seq",1,Integer.MAX_VALUE),eventKind,answer));
         }
@@ -65,8 +64,8 @@ public final class AttemptDocumentPort implements IAttemptDocumentPort {
     private Map<String,Object> item(ItemEvidenceEntity i) {
         return new TreeMap<>(Map.of("itemId",i.itemId(),"visited",i.visited(),"activeMs",i.activeMs(),"events",i.events().stream().map(e->{
             var map=new TreeMap<String,Object>();map.put("seq",e.seq());map.put("kind",e.kind().name());
-            if(e.answer() instanceof SelectAnswerVO select)map.put("answer",new TreeMap<>(Map.of("type",select.type(),"selectedChoiceId",select.selectedChoiceId())));
-            else if(e.answer() instanceof OrderAnswerVO order)map.put("answer",new TreeMap<>(Map.of("type",order.type(),"orderedCardIds",order.orderedCardIds())));return map;
+            if(e.answer()!=null)map.put("answer",answerCodecs.write(e.answer()));
+            return map;
         }).toList()));
     }
     public String writeItem(ItemEvidenceEntity item) {return json.writeValueAsString(item(item));}
@@ -112,7 +111,7 @@ public final class AttemptDocumentPort implements IAttemptDocumentPort {
             var local=LocalDateTime.parse(match.group(1).replace('t','T')+"."+millis);int offset=0;
             if(!zone.equalsIgnoreCase("Z")){int hours=Integer.parseInt(zone.substring(1,3)),minutes=Integer.parseInt(zone.substring(4));if(hours>23 || minutes>59)throw invalid(path);offset=(hours*3600+minutes*60)*(zone.charAt(0)=='-'?-1:1);}
             var normalized=local.toInstant(ZoneOffset.UTC).minusSeconds(offset);
-            // The canonical UTC value must still decode as a date-time with a four-digit year when the client retries.
+            // UTC规范值仍须能按date-time四位年份读回，不能首次接受后令重传无法解码。
             int year=normalized.atOffset(ZoneOffset.UTC).getYear();if(year<0 || year>9999)throw invalid(path);
             return normalized;
         } catch(DateTimeException|NumberFormatException bad){throw invalid(path);}

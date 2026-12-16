@@ -3,10 +3,12 @@ package edu.usm.ppdk.trigger.http;
 import edu.usm.ppdk.api.dto.IdentityResultDTO;
 import edu.usm.ppdk.api.dto.LoginRequestDTO;
 import edu.usm.ppdk.api.dto.SessionResponseDTO;
+import edu.usm.ppdk.api.dto.SessionSecurityDTO;
 import edu.usm.ppdk.cases.identity.IIdentityCase;
 import edu.usm.ppdk.types.exception.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
@@ -18,11 +20,25 @@ import java.util.Set;
 @RequestMapping("/api/v1/auth")
 public class IdentityController {
     private final IIdentityCase identity;
-    public IdentityController(IIdentityCase identity) { this.identity = identity; }
+    private final SlidingWindowRateLimiter anonymousCsrfLimiter;
+    public IdentityController(IIdentityCase identity,
+                              @Qualifier("anonymousCsrfRateLimiter") SlidingWindowRateLimiter anonymousCsrfLimiter) {
+        this.identity = identity;
+        this.anonymousCsrfLimiter = anonymousCsrfLimiter;
+    }
 
     @GetMapping(value="/csrf", produces="application/json")
     public Map<String, Object> csrf(HttpServletRequest request, HttpServletResponse response) {
-        var result = identity.readCsrf(SessionCookies.read(request));
+        String credential = SessionCookies.read(request);
+        Object attr = request.getAttribute(SessionAuthenticationFilter.SESSION);
+        boolean createsAnonymousSession = credential == null
+                || !(attr instanceof SessionSecurityDTO security)
+                || security.csrfToken() == null;
+        if (createsAnonymousSession) {
+            String ip = request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
+            anonymousCsrfLimiter.acquire("ANON_CSRF:" + ip);
+        }
+        var result = identity.readCsrf(credential);
         cookie(response, result);
         return Map.of("token", result.csrfToken(), "headerName", "X-CSRF-TOKEN");
     }

@@ -27,7 +27,7 @@ public final class LearningContextRepository implements ILearningContextReposito
         return RepositoryCalls.run(() -> dao.hasOtherActive(student.value().toString(),context.value().toString()));
     }
     public void insertPrepared(LearningContextAggregate context) {
-        // Recover only from a confirmed context primary-key violation. A 23505 from a trigger or another constraint does not identify an ID replay.
+        // 仅实际Context主键诊断可恢复；触发器/未来新增约束的23505不能冒充ID重放。
         if(RepositoryCalls.run(() -> dao.insert(records.po(context)),StorageFailure.ConflictTarget.CONTEXT_ID,"learning_context_pkey")!=1)throw new IllegalStateException("Context insert failed");
     }
     public void updateState(LearningContextAggregate before, LearningContextAggregate after) {

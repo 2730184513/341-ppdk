@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.time.Duration;
 
-/** Carries safe business codes and field errors. The boundary adapter maps HTTP status codes. */
+/** 仅携带安全业务代码和字段错误；HTTP 状态由边界适配器映射。 */
 public final class BusinessException extends RuntimeException {
     private final String code;
     private final Map<String, String> fieldErrors;

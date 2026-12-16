@@ -9,15 +9,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
-/** The import adapter verifies the digest and actual assets before passing the complete immutable authored version to the repository. */
+/** 完整不可变作者版本；摘要/实际文件校验由导入适配器完成后才交给仓储。 */
 public record ActivityVersionAggregate(ActivityKeyVO key, String title, String type, int schemaVersion,
                                        String locale, List<ActivityItemEntity> items,
                                        List<ContentResourceVO> resources, String digest) {
+    private static final Set<String> SUPPORTED_LOCALES = Set.of("en", "ms");
+
     public ActivityVersionAggregate {
         Objects.requireNonNull(key, "Activity key is required");
         title = ContentRules.text(title, 100, "title");
-        if (!("SELECT_ONE".equals(type) || "ORDER_STEPS".equals(type)) || schemaVersion != 1 || !"en".equals(locale)) {
+        if (!("SELECT_ONE".equals(type) || "ORDER_STEPS".equals(type)) || schemaVersion != 1
+                || locale == null || !SUPPORTED_LOCALES.contains(locale)) {
             throw BusinessException.invalid("type", "Unsupported content engine, schema or locale");
         }
         items = ContentRules.copy(items, 1, 20, "items");

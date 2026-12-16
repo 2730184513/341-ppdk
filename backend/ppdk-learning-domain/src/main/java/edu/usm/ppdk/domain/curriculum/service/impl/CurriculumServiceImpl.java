@@ -6,6 +6,7 @@ import edu.usm.ppdk.domain.curriculum.model.aggregate.ActivityVersionAggregate;
 import edu.usm.ppdk.domain.curriculum.model.aggregate.LearningPlanAggregate;
 import edu.usm.ppdk.domain.curriculum.model.entity.PlanRevisionEntity;
 import edu.usm.ppdk.domain.curriculum.model.valobj.ActivityKeyVO;
+import edu.usm.ppdk.domain.curriculum.model.valobj.ActivitySummaryVO;
 import edu.usm.ppdk.domain.curriculum.model.valobj.PlanViewVO;
 import edu.usm.ppdk.domain.curriculum.model.valobj.ExecutablePlanVO;
 import edu.usm.ppdk.domain.curriculum.service.ICurriculumService;
@@ -25,6 +26,7 @@ public final class CurriculumServiceImpl implements ICurriculumService {
         this.plans = plans; this.activities = activities; this.clock = clock;
     }
     public List<ActivityVersionAggregate> listActivities() { return List.copyOf(activities.findAll()); }
+    public List<ActivitySummaryVO> listActivitySummaries() { return List.copyOf(activities.findAllSummaries()); }
     public ActivityVersionAggregate readActivity(ActivityKeyVO key) {
         return activities.findByKey(key).orElseThrow(() -> new BusinessException("ACTIVITY_NOT_FOUND", "Activity version was not found"));
     }

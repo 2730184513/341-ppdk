@@ -1,5 +1,5 @@
 /**
- * Shared base type for business failures, with no HTTP or database exception dependency.
- * BusinessException carries a safe code and message and immutable field errors.
+ * 共享业务失败基型，不含 HTTP 或数据库异常。
+ * BusinessException 仅携带安全的错误代码、说明和不可变字段错误。
  */
 package edu.usm.ppdk.types.exception;

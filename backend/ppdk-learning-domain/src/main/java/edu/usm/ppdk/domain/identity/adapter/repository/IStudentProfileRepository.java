@@ -6,12 +6,12 @@ import edu.usm.ppdk.types.common.TeacherId;
 
 import java.util.Optional;
 
-/** The caller locks the session before acquiring the student row lock for a write. This interface does not start transactions. */
+/** 写操作由外层事务持有 Session 锁后获取学生行锁；此接口不创建事务。 */
 public interface IStudentProfileRepository {
     Optional<StudentProfileAggregate> findOwnedForUpdate(TeacherId owner, StudentId id);
 
     void insert(StudentProfileAggregate profile);
 
-    /** A false result means the expected version did not match. Do not overwrite the stored value blindly. */
+    /** 返回 false 表示期望版本未命中，禁止盲覆盖。 */
     boolean updateExpectedVersion(StudentProfileAggregate profile, long expectedVersion);
 }

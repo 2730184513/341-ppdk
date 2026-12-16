@@ -57,7 +57,11 @@ public final class ApiProblems {
             body.put("fieldErrors", b.fieldErrors().entrySet().stream().limit(50).map(e -> Map.of("path", e.getKey(), "message", e.getValue())).toList());
         }
         response.setStatus(status); response.setContentType("application/problem+json");
-        LOG.warn("API request failed requestId={} code={} status={}", requestId, code, status);
+        if (status >= 500) {
+            LOG.error("API request failed requestId={} code={} status={}", requestId, code, status, failure);
+        } else {
+            LOG.warn("API request failed requestId={} code={} status={}", requestId, code, status);
+        }
         response.setHeader("Cache-Control", "no-store"); response.setHeader("X-Request-ID", requestId.toString());
         response.getOutputStream().write(json.writeValueAsBytes(body));
     }

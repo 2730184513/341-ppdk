@@ -1,16 +1,5 @@
 /**
- * Request and response DTOs shared by the trigger and case modules.
- * Name input DTOs XxxRequestDTO and output DTOs XxxResponseDTO.
- * The example uses a Java 21 record with no framework annotations. Declare any validation dependency before adding its annotations.
- * Use separate files for these types and keep domain entities, persistence objects, and business rules out of transport DTOs.
- * Examples are illustrative. Implement the collaborators and put each public type in its own file.
+ * PPDK Learning HTTP/用例共享请求与响应 DTO（Java 21 record，无框架依赖）。
+ * 覆盖身份认证、学生档案、课程目录与计划、学习上下文与作答提交、进度报告及受控种子输入。
  */
 package edu.usm.ppdk.api.dto;
-
-/* BEGIN PACKAGE EXAMPLE
-// This commented example is excluded from compilation and provides no runtime behavior or integration.
-public record OrderQueryRequestDTO(String orderId) { }
-public record OrderResponseDTO(String orderId, String status, int availableQuantity) { }
-public record InventoryQueryRequestDTO(String productId) { }
-public record InventoryResponseDTO(String productId, int availableQuantity) { }
-END PACKAGE EXAMPLE */
