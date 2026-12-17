@@ -15,6 +15,28 @@ const outcomeLabels: Record<DTO['ItemOutcome']['outcome'], string> = {
   unattempted: 'Unstarted',
   unfinished: 'Unfinished',
 };
+const outcomeClasses: Record<DTO['ItemOutcome']['outcome'], string> = {
+  correct_first: 'badge success',
+  correct_after_retry: 'badge success',
+  correct_with_hint: 'badge info',
+  assisted_demo: 'badge info',
+  skipped: 'badge warning',
+  unfinished: 'badge outcome-unfinished',
+  unattempted: 'badge outcome-unstarted',
+};
+const eventLabels: Record<DTO['EvidenceEvent']['kind'], string> = {
+  ANSWER: 'Answer submitted',
+  HINT_REVEALED: 'Help shown',
+  DEMO_REVEALED: 'Example shown',
+  DEMO_COMPLETED: 'Example finished',
+  REPLAY: 'Instruction replayed',
+  SKIP: 'Question skipped',
+};
+const sessionStatusLabels: Record<DTO['ContextInfo']['status'], string> = {
+  CLOSED: 'Closed',
+  ACTIVE: 'Active',
+  PREPARED: 'Prepared',
+};
 
 function answerText(event: DTO['EvidenceEvent'], item: DTO['ActivityItem'] | undefined) {
   if (event.kind !== 'ANSWER') return '';
@@ -81,7 +103,7 @@ export function DetailContent({
                     ?.instruction ?? item.itemId}
                 </h3>
               </div>
-              <span className="badge">{outcomeLabels[item.outcome]}</span>
+              <span className={outcomeClasses[item.outcome]}>{outcomeLabels[item.outcome]}</span>
               {evidence && (
                 <div>
                   <p>
@@ -93,7 +115,7 @@ export function DetailContent({
                       .filter(Boolean)
                       .join(' · ') || 'No help, example or replay recorded'}
                   </p>
-                  <details>
+                  <details className="detail-nested-disclosure">
                     <summary>Answer and support evidence</summary>
                     <p>
                       First submitted: {item.firstSubmitted ? 'Yes' : 'No'} · First correct without
@@ -140,7 +162,8 @@ export function DetailContent({
           </p>
           <p>
             Frozen activity: {activity?.title ?? detail.activityId} · Version{' '}
-            {detail.activityVersion} · Context: {detail.context.status}
+            {detail.activityVersion} · Teaching session:{' '}
+            {sessionStatusLabels[detail.context.status]}
           </p>
           <div className="sync-table-wrap">
             <table className="sync-table">
@@ -165,7 +188,7 @@ export function DetailContent({
                         <ol>
                           {item.events.map((event) => (
                             <li key={event.seq}>
-                              {event.seq}. {event.kind.replaceAll('_', ' ')}
+                              {event.seq}. {eventLabels[event.kind] ?? event.kind}
                               {answerText(
                                 event,
                                 activity?.items.find((frozenItem) => frozenItem.id === item.itemId),
@@ -183,7 +206,7 @@ export function DetailContent({
               </tbody>
             </table>
           </div>
-          <details>
+          <details className="detail-nested-disclosure">
             <summary>Technical original JSON</summary>
             <pre className="evidence-json" tabIndex={0} aria-label="Original evidence JSON">
               {JSON.stringify(
@@ -255,10 +278,11 @@ export function AttemptDetail({
     );
   return (
     <>
-      <div className="breadcrumb">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
         <a href={back}>Back to progress</a>
-        <span>Practice detail</span>
-      </div>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Practice detail</span>
+      </nav>
       <Identity
         title="Practice detail"
         alias={result.data?.bundle.student.alias}

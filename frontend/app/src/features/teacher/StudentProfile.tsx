@@ -1,6 +1,7 @@
 import { ErrorDetails } from '../../components/ErrorDetails';
-import { useState } from 'react';
-import { api } from '../../api/client';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError } from '../../api/client';
+import type { Student } from '../../api/types';
 import { useQuery } from '../../api/useQuery';
 import { Button } from '../../components/Button';
 import { StudentWorkspaceNav } from '../../components/StudentWorkspaceNav';
@@ -19,8 +20,16 @@ export function StudentProfile({ studentId }: { studentId: string }) {
   });
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [archiveStale, setArchiveStale] = useState(false);
+  const [archiveLatest, setArchiveLatest] = useState<Student>();
+  const archiveDialogRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (archiveStale) {
+      archiveDialogRef.current?.querySelector<HTMLElement>('[data-conflict-reload]')?.focus();
+    }
+  }, [archiveStale]);
   const student = result.data?.student;
   const known = useQuery('profile-known:' + studentId, async () => {
     const session = await api.session();
@@ -32,27 +41,58 @@ export function StudentProfile({ studentId }: { studentId: string }) {
         context.info.status === 'ACTIVE',
     );
   });
+  function closeArchiveDialog() {
+    setArchiving(false);
+    setArchiveStale(false);
+    setArchiveLatest(undefined);
+    setError('');
+  }
   async function archive() {
-    if (busy) return;
+    if (busy || archiveStale) return;
     setBusy(true);
     setError('');
     try {
       await api.updateStudent(studentId, { archived: true });
-      setArchiving(false);
+      closeArchiveDialog();
       result.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to archive.');
+      if (e instanceof ApiError && [412, 428].includes(e.status)) {
+        setArchiveStale(true);
+        setArchiveLatest(undefined);
+        setError('');
+      } else {
+        setError(e instanceof Error ? e.message : 'Unable to archive.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reloadForArchive() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const refreshed = await api.student(studentId);
+      if (refreshed.archived) {
+        closeArchiveDialog();
+        result.reload();
+        return;
+      }
+      setArchiveLatest(refreshed);
+      setArchiveStale(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to reload the current version.');
     } finally {
       setBusy(false);
     }
   }
   return (
     <>
-      <div className="breadcrumb">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
         <a href="/teacher/students">Students</a>
-        <span>›</span>
-        <span>Profile</span>
-      </div>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Profile</span>
+      </nav>
       {result.loading && <p role="status">Loading profile…</p>}
       {result.error && (
         <Notice
@@ -78,23 +118,23 @@ export function StudentProfile({ studentId }: { studentId: string }) {
             </Notice>
           )}
           {known.error && (
-            <Notice title="Known handovers unavailable" tone="warning">
-              Local handovers could not be checked on this browser.
+            <Notice title="Known sessions unavailable" tone="warning" live="alert">
+              Local sessions could not be checked on this browser.
             </Notice>
           )}
           {known.data?.some(
             (context) => context.info.ownerTeacherId === student.ownerTeacherId,
           ) && (
-            <Notice title="Active handover known on this browser" tone="info">
+            <Notice title="Active session known on this browser" tone="info">
               <p>The original frozen activities and settings remain available on this device.</p>
               <div className="actions">
                 {!student.archived && (
                   <a className="button secondary" href={`/teacher/students/${studentId}/handoff`}>
-                    Resume original handover
+                    Resume original session
                   </a>
                 )}
                 <a className="button secondary" href="/teacher/sync">
-                  Review known handovers
+                  Review known sessions
                 </a>
               </div>
             </Notice>
@@ -125,28 +165,53 @@ export function StudentProfile({ studentId }: { studentId: string }) {
             <Dialog
               title="Archive this student?"
               surfaceId="S-04"
-              onClose={() => setArchiving(false)}
+              onClose={closeArchiveDialog}
               busy={busy}
             >
               <p>
-                <strong>{student.alias}</strong> will become read only. This cannot be undone.
-                History and saved records are kept; an active handover is not closed.
+                <strong>{(archiveLatest ?? student).alias}</strong> will become read only. This
+                cannot be undone. History and saved records are kept; an active learning session is
+                not closed.
               </p>
+              {archiveStale && (
+                <div ref={archiveDialogRef}>
+                  <Notice tone="warning" live="alert" title="Review the current version">
+                    <p>
+                      Someone saved changes to this student first. Reload the current version before
+                      confirming archive.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      data-conflict-reload
+                      onClick={() => void reloadForArchive()}
+                      pending={busy}
+                    >
+                      Reload current version
+                    </Button>
+                  </Notice>
+                </div>
+              )}
+              {archiveLatest && !archiveStale && (
+                <Notice tone="info" live="status" title="Current version loaded">
+                  Current alias: {archiveLatest.alias} · version {archiveLatest.version}. Confirm if
+                  you still want to archive this student.
+                </Notice>
+              )}
               {error && (
                 <Notice tone="danger" title="Not archived">
                   {error}
                 </Notice>
               )}
               <div className="actions">
-                <Button
-                  data-safe
-                  variant="secondary"
-                  onClick={() => setArchiving(false)}
-                  disabled={busy}
-                >
+                <Button data-safe variant="secondary" onClick={closeArchiveDialog} disabled={busy}>
                   Keep student
                 </Button>
-                <Button variant="danger" onClick={() => void archive()} pending={busy}>
+                <Button
+                  variant="danger"
+                  onClick={() => void archive()}
+                  pending={busy}
+                  disabled={archiveStale}
+                >
                   Archive student
                 </Button>
               </div>

@@ -30,11 +30,13 @@ export function AttemptList({
         const activity = catalog.find(
           (a) => a.id === item.activityId && a.version === item.activityVersion,
         );
+        const title = activity?.title ?? item.activityId;
+        const occurredLabel = formatTime(item.occurredAt);
         return (
           <article className="attempt-row" key={item.attemptId}>
             <div>
               <h3>
-                {activity?.title ?? item.activityId} @{item.activityVersion}
+                {title} · Version {item.activityVersion}
               </h3>
               <p className="muted">
                 Approx. {(item.activeMs / 1000).toFixed(1)}s interaction ·{' '}
@@ -42,8 +44,8 @@ export function AttemptList({
               </p>
             </div>
             <p>
-              <small className="mobile-label">Occurred (UTC+8)</small>
-              {formatTime(item.occurredAt)}
+              <small className="mobile-label">Occurred (UTC+8): </small>
+              {occurredLabel}
               {Date.parse(item.occurredAt) > Date.parse(item.receivedAt) && (
                 <small className="clock-warning">
                   Device clock may be inaccurate. Original times are kept.
@@ -51,13 +53,18 @@ export function AttemptList({
               )}
             </p>
             <p>
-              <small className="mobile-label">Received (UTC+8)</small>
+              <small className="mobile-label">Received (UTC+8): </small>
               {formatTime(item.receivedAt)}
             </p>
             <p>
+              <span className="mobile-label">Status: </span>
               <span className={`badge ${statusTone[item.state]}`}>{stateLabels[item.state]}</span>
             </p>
-            <Button variant="secondary" onClick={() => onQuickView(item.attemptId)}>
+            <Button
+              variant="secondary"
+              aria-label={`Quick view: ${title}, ${occurredLabel}`}
+              onClick={() => onQuickView(item.attemptId)}
+            >
               Quick view
             </Button>
           </article>

@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon';
 
 export function SettingsSummary({
   settings,
-  basis = 'This handover',
+  basis = 'This learning session',
   variant = 'detail',
 }: {
   settings: Settings;

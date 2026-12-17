@@ -45,12 +45,12 @@ function handoffErrorView({
   problem,
 }: ViewInput) {
   let errorTitle = 'Not ready yet';
-  if (unknown) errorTitle = busy ? 'Checking handover' : 'Handover unconfirmed';
+  if (unknown) errorTitle = busy ? 'Checking session' : 'Session start unconfirmed';
   if (reviewRequired) errorTitle = 'Preparation changed';
   if (local?.closeUnknown) errorTitle = 'Closure unconfirmed';
   const displayError =
     local?.closeUnknown && !busy
-      ? 'The close result is unconfirmed. Check this original handover before continuing.'
+      ? 'The close result is unconfirmed. Check this original session before continuing.'
       : error;
   const checkFailure =
     !!local &&

@@ -10,59 +10,82 @@ export function useSound(local: LocalContext) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const writing = useRef(false);
+  const alive = useRef(true);
   const pending = useRef<boolean | undefined>(undefined);
   const key = 'sound:' + local.info.contextId;
   useEffect(() => {
-    let alive = true;
+    alive.current = true;
     void readLocal<boolean>(key)
       .then(async (stored) => {
         const value = stored ?? local.bundle.settings.soundEnabled;
         if (stored === undefined) await saveLocal(key, value);
-        if (alive) {
+        if (alive.current) {
           setEnabled(value);
           setReady(true);
         }
       })
       .catch(() => {
-        if (alive) setError('Sound preference could not be saved. Try the switch again.');
+        if (alive.current) setError('Sound preference could not be saved. Try the switch again.');
       });
     return () => {
-      alive = false;
+      alive.current = false;
       stopAudio();
     };
   }, [key, local.bundle.settings.soundEnabled]);
-  async function toggle() {
-    if (writing.current) return;
-    const next = pending.current ?? !enabled;
+  async function setValue(next: boolean): Promise<boolean> {
+    if (writing.current) return false;
     pending.current = next;
     if (!next) {
       stopAudio();
-      setEnabled(false);
+      if (alive.current) setEnabled(false);
     }
     writing.current = true;
-    setBusy(true);
-    setError('');
+    if (alive.current) {
+      setBusy(true);
+      setError('');
+    }
     try {
       await saveLocal(key, next);
-      setEnabled(next);
-      setReady(true);
+      if (alive.current) {
+        setEnabled(next);
+        setReady(true);
+      }
       pending.current = undefined;
+      return true;
     } catch {
-      setError('Sound preference could not be saved. Try the switch again.');
+      if (alive.current) {
+        if (!next) setEnabled(true);
+        setError('Sound preference could not be saved. Try the switch again.');
+      }
+      return false;
     } finally {
       writing.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
     }
   }
-  return { enabled, ready, busy, error, toggle };
+  async function toggle() {
+    const next = pending.current ?? !enabled;
+    return setValue(next);
+  }
+  async function enable() {
+    if (enabled && ready) return true;
+    return setValue(true);
+  }
+  return { enabled, ready, busy, error, toggle, enable };
 }
 
 export function SoundToggle({
   sound,
   disabled = false,
+  label = 'Sound',
+  onLabel = 'On',
+  offLabel = 'Off',
 }: {
   sound: ReturnType<typeof useSound>;
   disabled?: boolean;
+  label?: string;
+  onLabel?: string;
+  offLabel?: string;
 }) {
   return (
     <div className="learning-sound">
@@ -70,11 +93,12 @@ export function SoundToggle({
         <Icon name={sound.enabled ? 'sound' : 'sound-off'} size={28} />
         <input
           type="checkbox"
+          role="switch"
           checked={sound.enabled}
           disabled={disabled || sound.busy || (!sound.ready && !sound.error)}
           onChange={() => void sound.toggle()}
         />
-        Sound: {sound.enabled ? 'On' : 'Off'}
+        {label}: {sound.enabled ? onLabel : offLabel}
       </label>
       {sound.error && <p role="alert">{sound.error}</p>}
     </div>

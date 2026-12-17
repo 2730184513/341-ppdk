@@ -3,7 +3,7 @@
   "info": {
     "title": "PPDK Learning – Design Contract",
     "version": "1.2.0-proposed",
-    "description": "Backend P0 proposed implementation contract. 21 operations preserved from course v1.1; no implementation or human acceptance implied. See docs/requirements/backend-scope.md and this change design.md."
+    "description": "Backend HTTP implementation contract covering 23 operations (21 P0 operations plus R3 context teacher-session/resume and Stage 4 ADR-0001 remediation clarifications); final human acceptance remains separate. See docs/requirements/backend-scope.md and docs/adr/ADR-0001-stage4-remediation-decisions.md."
   },
   "servers": [
     {
@@ -2189,7 +2189,7 @@
             }
           },
           "429": {
-            "description": "Rate limited",
+            "description": "Rate limited; burst allowance >= 50 requests/min (default 120/min) so a 50-item offline queue flush does not self-throttle",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2636,7 +2636,7 @@
           "Learning"
         ],
         "summary": "Authenticate the original teacher of the current learner Context",
-        "description": "Current LEARNER and CSRF required. Authenticate credentials and verify the exact ACTIVE Context original owner before any revocation. Invalid credentials return 401 INVALID_CREDENTIALS; another valid teacher or mismatched Context returns 404 RESOURCE_NOT_FOUND with learner unchanged. On success atomically revoke only current browser principal, set a fresh TEACHER session cookie and CSRF, return SessionView. No Context or attempt data changes; other browsers are unaffected. Refresh GET /auth/csrf before the next mutation. Retrying after success with the old credential is not idempotent.",
+        "description": "Current LEARNER and CSRF required. Verify the exact bound ACTIVE Context first (missing or mismatched Context returns 404 RESOURCE_NOT_FOUND), then authenticate credentials and verify the original Context owner before any revocation. Invalid credentials and valid credentials of another teacher both return generic 401 INVALID_CREDENTIALS with learner unchanged to eliminate cross-teacher credential oracle (see docs/adr/ADR-0001-stage4-remediation-decisions.md). On success atomically revoke only current browser principal, set a fresh TEACHER session cookie and CSRF, return SessionView. No Context or attempt data changes; other browsers are unaffected. Refresh GET /auth/csrf before the next mutation. Retrying after success with the old credential is not idempotent.",
         "x-roles": [
           "LEARNER"
         ],
@@ -2661,7 +2661,7 @@
             }
           },
           "401": {
-            "description": "Authentication required",
+            "description": "Authentication required, invalid credentials, or credentials do not belong to the original Context teacher",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2741,7 +2741,7 @@
             }
           },
           "404": {
-            "description": "Not found or not owned",
+            "description": "Context not found or does not match the bound learner session",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3758,7 +3758,11 @@
                 "maxLength": 40
               },
               "avatarKey": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "AVATAR_1",
+                  "AVATAR_2"
+                ]
               },
               "ownerTeacherId": {
                 "type": "string",

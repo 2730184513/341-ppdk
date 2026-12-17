@@ -16,6 +16,13 @@ import { Handoff } from './Handoff';
 import { Report } from '../reporting/Report';
 import { AttemptDetail } from '../reporting/AttemptDetail';
 import { SyncCenter } from '../reporting/SyncCenter';
+function safeDecode(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
 export default function TeacherArea({
   path,
   onSession,
@@ -37,11 +44,27 @@ export default function TeacherArea({
   );
   const pathname = path.split('?')[0];
   const preview = pathname.match(/^\/teacher\/activities\/([^/]+)\/versions\/(\d+)\/preview$/);
-  if (preview)
+  const logoutBanner = logoutError ? (
+    <Notice
+      title="Sign out unconfirmed"
+      tone="warning"
+      live="alert"
+      action={
+        logoutUnknown ? (
+          <Button pending={logoutBusy} onClick={() => void checkLogout()}>
+            Check current session
+          </Button>
+        ) : undefined
+      }
+    >
+      {logoutError}
+    </Notice>
+  ) : null;
+  if (preview && !logoutUnknown)
     return (
       <Preview
         key={pathname}
-        activityId={decodeURIComponent(preview[1])}
+        activityId={safeDecode(preview[1])}
         version={Number(preview[2])}
         returnTo={new URLSearchParams(path.split('?')[1]).get('returnTo') ?? undefined}
       />
@@ -94,7 +117,10 @@ export default function TeacherArea({
   if (/^\/teacher\/students\/[^/]+\/handoff$/.test(pathname))
     return (
       <PageFrame className="teacher-main">
-        <TeacherContent path={path} onSession={onSession} teacherId={teacherId} />
+        {logoutBanner}
+        <div hidden={logoutUnknown}>
+          <TeacherContent path={path} onSession={onSession} teacherId={teacherId} />
+        </div>
       </PageFrame>
     );
   return (
@@ -105,22 +131,10 @@ export default function TeacherArea({
       logoutPending={logoutBusy}
       onLogout={() => void logout()}
     >
-      {logoutError && (
-        <Notice
-          title="Sign out unconfirmed"
-          tone="warning"
-          action={
-            logoutUnknown ? (
-              <Button pending={logoutBusy} onClick={() => void checkLogout()}>
-                Check current session
-              </Button>
-            ) : undefined
-          }
-        >
-          {logoutError}
-        </Notice>
-      )}
-      {!logoutUnknown && <TeacherContent path={path} onSession={onSession} teacherId={teacherId} />}
+      {logoutBanner}
+      <div hidden={logoutUnknown}>
+        <TeacherContent path={path} onSession={onSession} teacherId={teacherId} />
+      </div>
     </TeacherShell>
   );
 }
@@ -144,7 +158,7 @@ function TeacherContent({
     return (
       <AttemptDetail
         key={pathname}
-        attemptId={attempt[1]}
+        attemptId={safeDecode(attempt[1])}
         returnTo={new URLSearchParams(path.split('?')[1]).get('returnTo') ?? undefined}
       />
     );
@@ -154,7 +168,7 @@ function TeacherContent({
       <StudentContent
         path={path}
         pathname={pathname}
-        studentId={decodeURIComponent(student[1])}
+        studentId={safeDecode(student[1])}
         section={student[2]}
         onSession={onSession}
       />

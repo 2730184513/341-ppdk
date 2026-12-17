@@ -19,7 +19,7 @@ export function createHandlers(origin: string) {
           const codes: Record<string, string> = {
             '401': 'AUTH_REQUIRED',
             '403': 'ROLE_FORBIDDEN',
-            '404': 'NOT_FOUND',
+            '404': 'RESOURCE_NOT_FOUND',
             '409': c.operationId === 'putAttempt' ? 'ATTEMPT_CONFLICT' : 'CONTEXT_STALE',
             '412': 'VERSION_MISMATCH',
             '422': 'VALIDATION_FAILED',
@@ -36,7 +36,7 @@ export function createHandlers(origin: string) {
           const codes: Record<number, string> = {
             401: 'AUTH_REQUIRED',
             403: 'ROLE_FORBIDDEN',
-            404: 'NOT_FOUND',
+            404: 'RESOURCE_NOT_FOUND',
             409: 'CONTEXT_STALE',
             412: 'VERSION_MISMATCH',
             422: 'VALIDATION_FAILED',

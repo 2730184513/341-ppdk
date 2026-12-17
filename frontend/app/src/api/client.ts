@@ -2,10 +2,28 @@ import type { DTO, Envelope } from './types';
 import { ApiResponseError } from './errors';
 import { assertApiTransportReady } from './transport';
 export type ActivityCatalog = DTO['ActivityCatalog'];
+function parseRetryAfterMs(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const trimmed = header.trim();
+  if (/^\d+$/.test(trimmed)) return Math.max(0, Number(trimmed) * 1000);
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) return Math.max(0, dateMs - Date.now());
+  return undefined;
+}
+export function formatRetryWait(retryAfterMs?: number): string {
+  if (retryAfterMs === undefined || retryAfterMs <= 0) return 'a moment';
+  const seconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  if (seconds >= 60) {
+    const minutes = Math.ceil(seconds / 60);
+    return `about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  }
+  return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+}
 export class ApiError extends Error {
   constructor(
     public status: number,
     public problem: DTO['Problem'],
+    public retryAfterMs?: number,
   ) {
     super(problem.detail);
     this.name = 'ApiError';
@@ -13,9 +31,44 @@ export class ApiError extends Error {
 }
 const etags = new Map<string, string>();
 let csrf: DTO['Csrf'] | undefined;
+let sessionEpoch = 0;
+let sessionTransitions = 0;
+let pendingCsrf: { epoch: number; promise: Promise<DTO['Csrf']> } | undefined;
+export function currentSessionEpoch() {
+  return sessionEpoch;
+}
+export function isSessionTransitioning() {
+  return sessionTransitions > 0;
+}
+function resetSessionState() {
+  sessionEpoch++;
+  csrf = undefined;
+  pendingCsrf = undefined;
+  etags.clear();
+}
+async function runSessionTransition<T>(action: () => Promise<T>): Promise<T> {
+  sessionTransitions++;
+  try {
+    const result = await action();
+    resetSessionState();
+    return result;
+  } finally {
+    sessionTransitions--;
+  }
+}
 export async function refreshCsrf() {
-  csrf = await request('Csrf', '/api/v1/auth/csrf');
-  return csrf;
+  const epoch = sessionEpoch;
+  if (pendingCsrf && pendingCsrf.epoch === epoch) return pendingCsrf.promise;
+  const promise = request('Csrf', '/api/v1/auth/csrf')
+    .then((token) => {
+      if (sessionEpoch === epoch) csrf = token;
+      return token;
+    })
+    .finally(() => {
+      if (pendingCsrf?.promise === promise) pendingCsrf = undefined;
+    });
+  pendingCsrf = { epoch, promise };
+  return promise;
 }
 
 async function readDto<K extends keyof DTO>(schema: K, response: Response): Promise<DTO[K]> {
@@ -33,7 +86,12 @@ async function readDto<K extends keyof DTO>(schema: K, response: Response): Prom
   }
 }
 
-async function send(path: string, init: RequestInit = {}, retryCsrf = true): Promise<Response> {
+async function send(
+  path: string,
+  init: RequestInit = {},
+  retryCsrf = true,
+  allowDuringTransition = false,
+): Promise<Response> {
   assertApiTransportReady();
   if (!navigator.onLine)
     throw new Error(
@@ -49,6 +107,7 @@ async function send(path: string, init: RequestInit = {}, retryCsrf = true): Pro
   )
     throw new Error('Only same-origin API paths are allowed.');
   const mutation = init.method !== undefined && init.method.toUpperCase() !== 'GET';
+  const requestEpoch = sessionEpoch;
   if (mutation && !csrf) await refreshCsrf();
   assertApiTransportReady();
   const headers = new Headers(init.headers);
@@ -61,11 +120,21 @@ async function send(path: string, init: RequestInit = {}, retryCsrf = true): Pro
     const problem = await readDto('Problem', response);
     assertApiTransportReady();
     if (problem.status !== response.status) throw new ApiResponseError(response.status, 'Problem');
-    if (mutation && response.status === 403 && problem.code === 'CSRF_INVALID' && retryCsrf) {
+    if (
+      mutation &&
+      response.status === 403 &&
+      problem.code === 'CSRF_INVALID' &&
+      retryCsrf &&
+      (allowDuringTransition || (sessionTransitions === 0 && sessionEpoch === requestEpoch))
+    ) {
       await refreshCsrf();
-      return send(path, init, false);
+      return send(path, init, false, allowDuringTransition);
     }
-    throw new ApiError(response.status, problem);
+    throw new ApiError(
+      response.status,
+      problem,
+      parseRetryAfterMs(response.headers.get('Retry-After')),
+    );
   }
   return response;
 }
@@ -74,12 +143,13 @@ export async function request<K extends keyof DTO>(
   schema: K,
   path: string,
   init: RequestInit = {},
+  options?: { allowDuringTransition?: boolean; etagPath?: (value: DTO[K]) => string },
 ): Promise<DTO[K]> {
-  const response = await send(path, init);
+  const response = await send(path, init, true, options?.allowDuringTransition ?? false);
   const value = await readDto(schema, response);
   assertApiTransportReady();
   const etag = response.headers.get('ETag');
-  if (etag) etags.set(path, etag);
+  if (etag) etags.set(options?.etagPath ? options.etagPath(value) : path, etag);
   return value;
 }
 const id = encodeURIComponent;
@@ -92,13 +162,19 @@ function write<K extends keyof DTO>(
   method: string,
   body?: unknown,
   versioned = false,
+  options?: { allowDuringTransition?: boolean; etagPath?: (value: DTO[K]) => string },
 ) {
   const etag = etags.get(path);
-  return request(schema, path, {
-    method,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    ...(versioned && etag ? { headers: { 'If-Match': etag } } : {}),
-  });
+  return request(
+    schema,
+    path,
+    {
+      method,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(versioned && etag ? { headers: { 'If-Match': etag } } : {}),
+    },
+    options,
+  );
 }
 export function query(values: Record<string, string | number | boolean | undefined>) {
   const params = new URLSearchParams();
@@ -109,22 +185,24 @@ export function query(values: Record<string, string | number | boolean | undefin
 export const api = {
   csrf: refreshCsrf,
   session: () => request('SessionView', '/api/v1/auth/session'),
-  login: async (body: DTO['LoginRequest']) => {
-    const session = await write('SessionView', '/api/v1/auth/login', 'POST', body);
-    csrf = undefined;
-    etags.clear();
-    return session;
-  },
-  logout: async () => {
-    const response = await send('/api/v1/auth/logout', { method: 'POST' });
-    if (response.status !== 204) throw new ApiResponseError(response.status);
-    assertApiTransportReady();
-    csrf = undefined;
-    etags.clear();
-  },
+  login: (body: DTO['LoginRequest']) =>
+    runSessionTransition(() =>
+      write('SessionView', '/api/v1/auth/login', 'POST', body, false, {
+        allowDuringTransition: true,
+      }),
+    ),
+  logout: () =>
+    runSessionTransition(async () => {
+      const response = await send('/api/v1/auth/logout', { method: 'POST' }, true, true);
+      if (response.status !== 204) throw new ApiResponseError(response.status);
+      assertApiTransportReady();
+    }),
   students: (filters: { page?: number; pageSize?: number; includeArchived?: boolean } = {}) =>
     request('StudentPage', '/api/v1/students' + query(filters)),
-  createStudent: (body: DTO['StudentCreate']) => write('Student', '/api/v1/students', 'POST', body),
+  createStudent: (body: DTO['StudentCreate']) =>
+    write('Student', '/api/v1/students', 'POST', body, false, {
+      etagPath: (student) => studentPath(student.id),
+    }),
   student: (studentId: string) => request('Student', studentPath(studentId)),
   updateStudent: (studentId: string, body: DTO['StudentPatch']) =>
     write('Student', studentPath(studentId), 'PATCH', body, true),
@@ -138,32 +216,30 @@ export const api = {
     write('ContextInfo', '/api/v1/learning-contexts', 'POST', body),
   context: (contextId: string) => request('ContextInfo', contextPath(contextId)),
   bundle: (contextId: string) => request('LearningBundle', contextPath(contextId) + '/bundle'),
-  activate: async (contextId: string, bundleDigest: string) => {
-    const receipt = await write('ActivationReceipt', contextPath(contextId) + '/activate', 'POST', {
-      bundleDigest,
-    });
-    csrf = undefined;
-    etags.clear();
-    return receipt;
-  },
+  activate: (contextId: string, bundleDigest: string) =>
+    runSessionTransition(() =>
+      write(
+        'ActivationReceipt',
+        contextPath(contextId) + '/activate',
+        'POST',
+        { bundleDigest },
+        false,
+        { allowDuringTransition: true },
+      ),
+    ),
   close: (contextId: string) => write('ContextInfo', contextPath(contextId) + '/close', 'POST'),
-  teacherSession: async (contextId: string, body: DTO['LoginRequest']) => {
-    const session = await write(
-      'SessionView',
-      contextPath(contextId) + '/teacher-session',
-      'POST',
-      body,
-    );
-    csrf = undefined;
-    etags.clear();
-    return session;
-  },
-  resumeContext: async (contextId: string) => {
-    const session = await write('SessionView', contextPath(contextId) + '/resume', 'POST');
-    csrf = undefined;
-    etags.clear();
-    return session;
-  },
+  teacherSession: (contextId: string, body: DTO['LoginRequest']) =>
+    runSessionTransition(() =>
+      write('SessionView', contextPath(contextId) + '/teacher-session', 'POST', body, false, {
+        allowDuringTransition: true,
+      }),
+    ),
+  resumeContext: (contextId: string) =>
+    runSessionTransition(() =>
+      write('SessionView', contextPath(contextId) + '/resume', 'POST', undefined, false, {
+        allowDuringTransition: true,
+      }),
+    ),
   putAttempt: (envelope: Envelope) =>
     write('AttemptReceipt', attemptPath(envelope.attemptId), 'PUT', envelope),
   attempt: (attemptId: string) => request('AttemptDetail', attemptPath(attemptId)),

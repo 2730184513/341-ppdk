@@ -2,6 +2,20 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
 
+function isClosedDetailsDescendant(element: HTMLElement, boundary: HTMLElement): boolean {
+  let node: HTMLElement | null = element;
+  while (node && node !== boundary) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (parent instanceof HTMLDetailsElement && !parent.open) {
+      const isDirectSummary =
+        node.tagName === 'SUMMARY' && parent.querySelector(':scope > summary') === node;
+      if (!isDirectSummary) return true;
+    }
+    node = parent;
+  }
+  return false;
+}
+
 export function Dialog({
   title,
   children,
@@ -62,20 +76,30 @@ export function Dialog({
       closedby={busy ? 'none' : undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
+        const dialogElement = event.currentTarget;
         const controls = [
-          ...event.currentTarget.querySelectorAll<HTMLElement>(
-            'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+          ...dialogElement.querySelectorAll<HTMLElement>(
+            'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]',
           ),
-        ].filter((element) => element.getClientRects().length > 0);
+        ].filter(
+          (element) =>
+            element.getClientRects().length > 0 &&
+            !element.closest('[hidden],[inert]') &&
+            !isClosedDetailsDescendant(element, dialogElement),
+        );
         const first = controls[0];
         const last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) {
+        if (!first || !last) return;
+        if (
+          event.shiftKey &&
+          (document.activeElement === first || document.activeElement === dialogElement)
+        ) {
           event.preventDefault();
-          last?.focus();
+          last.focus();
         }
         if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
-          first?.focus();
+          first.focus();
         }
       }}
       onCancel={(e) => {
@@ -112,18 +136,21 @@ export function Dialog({
 }
 export function Popover({
   label,
+  ariaLabel,
   children,
   surfaceId,
   icon,
   showLabel = false,
 }: {
   label: string;
+  ariaLabel?: string;
   children: ReactNode;
   surfaceId?: string;
   icon?: string;
   showLabel?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  const pointerInside = useRef(false);
   useEffect(() => {
     const host = ref.current!;
     const content = host.querySelector<HTMLElement>('.popover-content')!;
@@ -172,6 +199,20 @@ export function Popover({
         ))
           if (other !== event.currentTarget) other.open = false;
       }}
+      onPointerDown={() => {
+        pointerInside.current = true;
+        requestAnimationFrame(() => {
+          pointerInside.current = false;
+        });
+      }}
+      onBlur={(e) => {
+        if (
+          ref.current?.open &&
+          !pointerInside.current &&
+          !ref.current.contains(e.relatedTarget as Node | null)
+        )
+          ref.current.open = false;
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           ref.current!.open = false;
@@ -179,7 +220,7 @@ export function Popover({
         }
       }}
     >
-      <summary className="button secondary" aria-label={icon ? label : undefined}>
+      <summary className="button secondary" aria-label={ariaLabel ?? (icon ? label : undefined)}>
         {icon ? <Icon name={icon} /> : label}
         {icon && showLabel && <span>{label}</span>}
       </summary>
@@ -218,7 +259,7 @@ export function AdaptivePopover({
     return () => query.removeEventListener('change', change);
   }, []);
   return compact ? (
-    <Dialog title={title} surfaceId={surfaceId} onClose={onClose}>
+    <Dialog title={title} initialFocus="heading" surfaceId={surfaceId} onClose={onClose}>
       {children}
     </Dialog>
   ) : (
@@ -266,7 +307,10 @@ function FloatingEditor({
     // Draft fields and validation can change the editor height after it opens.
     const sizeObserver = new ResizeObserver(position);
     sizeObserver.observe(element);
-    element.querySelector<HTMLElement>('select,input,button')?.focus();
+    const bodyControl = element.querySelector<HTMLElement>(
+      ':scope > :not(.dialog-heading) input:not(:disabled), :scope > :not(.dialog-heading) select:not(:disabled), :scope > :not(.dialog-heading) textarea:not(:disabled), :scope > :not(.dialog-heading) button:not(:disabled)',
+    );
+    (bodyControl ?? element.querySelector<HTMLElement>('h2'))?.focus();
     const outside = (event: PointerEvent) => {
       if (!element.contains(event.target as Node) && !trigger?.contains(event.target as Node))
         close.current();
@@ -300,7 +344,9 @@ function FloatingEditor({
       data-surface={surfaceId}
     >
       <div className="dialog-heading">
-        <h2 id={titleId}>{title}</h2>
+        <h2 id={titleId} tabIndex={-1}>
+          {title}
+        </h2>
         <Button variant="quiet" aria-label="Close" onClick={onClose}>
           <Icon name="close" />
         </Button>

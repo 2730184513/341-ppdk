@@ -14,9 +14,6 @@
   font-size: 0.875rem;
   color: var(--muted);
 }
-.pagination .button:disabled {
-  opacity: 0.45;
-}
 @media (max-width: 639px) {
   .pagination {
     justify-content: flex-start;

@@ -1,7 +1,7 @@
 import { isMock } from '../../config/runtime';
 import { PageFrame } from '../../components/PageFrame';
 import { useRef, useState } from 'react';
-import { api, ApiError } from '../../api/client';
+import { api, ApiError, formatRetryWait } from '../../api/client';
 import type { SessionSink } from '../../api/types';
 import { navigate } from '../../routes/navigation';
 import { Button } from '../../components/Button';
@@ -31,15 +31,19 @@ export function Login({
       const returnTo = new URLSearchParams(location.search).get('returnTo');
       navigate(returnTo === '/teacher/sync' ? returnTo : '/teacher/students', true);
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 401
-          ? 'Username or password is incorrect. Your username is kept; re-enter your password.'
-          : 'Sign in could not be confirmed. Check your connection, then try again.',
-      );
+      let message = 'Sign in could not be confirmed. Check your connection, then try again.';
       if (e instanceof ApiError && e.status === 401) {
+        message =
+          'Username or password is incorrect. Your username is kept; re-enter your password.';
         setPassword('');
         passwordInput.current?.focus();
+      } else if (e instanceof ApiError && e.status === 429) {
+        message = `Too many sign-in attempts. Wait ${formatRetryWait(e.retryAfterMs)} before trying again.`;
+      } else if (e instanceof ApiError && e.status < 500) {
+        message =
+          e.problem.detail || 'Sign in was not accepted. Review your details and try again.';
       }
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -74,6 +78,9 @@ export function Login({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
+                  aria-required="true"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   required
                 />
               </div>
@@ -92,6 +99,9 @@ export function Login({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
+                  aria-required="true"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   required
                 />
               </div>
@@ -106,7 +116,7 @@ export function Login({
             </label>
             <div className="login-status" aria-live="polite">
               {error && (
-                <Notice title="Unable to sign in" tone="danger">
+                <Notice id="login-error" title="Unable to sign in" tone="danger">
                   {error}
                 </Notice>
               )}

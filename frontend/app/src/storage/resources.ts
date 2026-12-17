@@ -1,6 +1,10 @@
 import type { Bundle } from '../api/types';
 import { decodeAudio } from '../media/audio';
-import { CONTENT_CACHE } from '../media/content-cache';
+import {
+  CONTENT_CACHE,
+  registerContentResources,
+  verifyContentBytes,
+} from '../media/content-cache';
 
 export async function prepareResources(
   bundle: Bundle,
@@ -13,6 +17,7 @@ export async function prepareResources(
         .map((resource) => [resource.url, resource]),
     ).values(),
   ];
+  registerContentResources(resources);
   const cache = await caches.open(CONTENT_CACHE);
   let ready = 0;
   for (const resource of resources) {
@@ -20,13 +25,15 @@ export async function prepareResources(
     async function verify(response: Response) {
       if (!response.ok) throw new Error('Resource unavailable: ' + resource.url);
       const bytes = await response.clone().arrayBuffer();
-      const hash = Array.from(
-        new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
-        (byte) => byte.toString(16).padStart(2, '0'),
-      ).join('');
-      if (bytes.byteLength !== resource.bytes || hash !== resource.sha256)
-        throw new Error('Resource integrity mismatch: ' + resource.url);
-      if (resource.url.endsWith('.wav')) await decodeAudio(resource.url, bytes);
+      await verifyContentBytes(resource.url, bytes, resource);
+      if (resource.url.endsWith('.wav')) {
+        try {
+          await decodeAudio(resource.url, bytes);
+        } catch (error) {
+          // Verified audio bytes may still fail decoding on muted/restricted devices; degrade to visual-usable mode.
+          console.warn('Audio decode degraded to visual-only mode:', resource.url, error);
+        }
+      }
     }
     if (cached) {
       try {

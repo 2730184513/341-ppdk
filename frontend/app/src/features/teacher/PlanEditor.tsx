@@ -25,13 +25,74 @@ export function ActivitySelection({
   disabled?: boolean;
   returnTo?: string;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [localeFilter, setLocaleFilter] = useState<'ALL' | 'en' | 'ms'>('ALL');
+  const pendingFocus = useRef<
+    { activityId?: string; action: 'up' | 'down' | 'remove'; index: number } | undefined
+  >(undefined);
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target || !rootRef.current) return;
+    pendingFocus.current = undefined;
+    const scope = rootRef.current;
+    if (target.action === 'up' || target.action === 'down') {
+      const id = target.activityId ?? '';
+      const order: ('up' | 'down' | 'remove')[] =
+        target.action === 'up' ? ['up', 'down', 'remove'] : ['down', 'up', 'remove'];
+      for (const kind of order) {
+        const button = scope.querySelector<HTMLButtonElement>(
+          `button[data-plan-action="${kind}"][data-activity-id="${CSS.escape(id)}"]:not(:disabled)`,
+        );
+        if (button) {
+          button.focus();
+          return;
+        }
+      }
+    } else if (target.action === 'remove') {
+      const remaining = scope.querySelectorAll<HTMLButtonElement>(
+        'button[data-plan-action="remove"]:not(:disabled)',
+      );
+      if (remaining.length > 0) {
+        remaining[Math.min(target.index, remaining.length - 1)]?.focus();
+        return;
+      }
+      const addBtn = scope.querySelector<HTMLButtonElement>(
+        'button[data-plan-action="add"]:not(:disabled)',
+      );
+      addBtn?.focus();
+    }
+  }, [entries]);
   function move(index: number, delta: number) {
     const next = [...entries];
+    const moved = next[index];
     [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    const title =
+      catalog.items.find((a) => a.id === moved.activityId && a.version === moved.activityVersion)
+        ?.title ?? moved.activityId;
+    pendingFocus.current = {
+      activityId: moved.activityId,
+      action: delta < 0 ? 'up' : 'down',
+      index: index + delta,
+    };
+    setAnnouncement(`Moved ${title} to position ${index + delta + 1} of ${next.length}.`);
     onChange(next);
   }
+  function remove(index: number) {
+    const removed = entries[index];
+    const title =
+      catalog.items.find(
+        (a) => a.id === removed.activityId && a.version === removed.activityVersion,
+      )?.title ?? removed.activityId;
+    pendingFocus.current = { action: 'remove', index };
+    setAnnouncement(`Removed ${title}.`);
+    onChange(entries.filter((_, i) => i !== index));
+  }
   return (
-    <div className="stack">
+    <div className="stack" ref={rootRef}>
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
       <Panel title={`Selected activities · ${entries.length} / 3`}>
         <p className="muted">
           Choose 1–3 different activities. Use Up and Down to set their order.
@@ -45,25 +106,31 @@ export function ActivitySelection({
             <div className="row plan-entry-controls">
               <Button
                 variant="quiet"
+                data-plan-action="up"
+                data-activity-id={entry.activityId}
                 aria-label={`Move ${title} up`}
                 disabled={disabled || index === 0}
                 onClick={() => move(index, -1)}
               >
-                ↑ Up
+                <span aria-hidden="true">↑ </span>Up
               </Button>
               <Button
                 variant="quiet"
+                data-plan-action="down"
+                data-activity-id={entry.activityId}
                 aria-label={`Move ${title} down`}
                 disabled={disabled || index === entries.length - 1}
                 onClick={() => move(index, 1)}
               >
-                ↓ Down
+                <span aria-hidden="true">↓ </span>Down
               </Button>
               <Button
                 variant="quiet"
+                data-plan-action="remove"
+                data-activity-id={entry.activityId}
                 aria-label={`Remove ${title}`}
                 disabled={disabled}
-                onClick={() => onChange(entries.filter((_, i) => i !== index))}
+                onClick={() => remove(index)}
               >
                 Remove
               </Button>
@@ -87,38 +154,80 @@ export function ActivitySelection({
         )}
       </Panel>
       <Panel title="Available activities">
-        {catalog.items.map((activity) => {
-          const selected = entries.some((entry) => entry.activityId === activity.id);
-          let label = 'Add';
-          if (selected) label = 'Already added';
-          else if (entries.length >= 3) label = '3 selected';
-          return (
-            <ActivityRow activity={activity} key={activity.id}>
-              <div className="plan-picker-controls">
-                <Button
-                  variant="secondary"
-                  aria-label={`Add ${activity.title}`}
-                  disabled={disabled || selected || entries.length >= 3}
-                  onClick={() =>
-                    onChange([
-                      ...entries,
-                      { activityId: activity.id, activityVersion: activity.version },
-                    ])
-                  }
-                >
-                  {label}
-                </Button>
-                <Popover label={`Preview ${activity.title}`} surfaceId="S-06">
-                  <QuickPreview
-                    activityId={activity.id}
-                    version={activity.version}
-                    returnTo={returnTo}
-                  />
-                </Popover>
-              </div>
-            </ActivityRow>
-          );
-        })}
+        <div
+          className="locale-filter"
+          role="group"
+          aria-label="Filter available activities by language"
+        >
+          {(
+            [
+              ['ALL', 'All'],
+              ['en', 'EN'],
+              ['ms', 'BM'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              variant="quiet"
+              aria-pressed={localeFilter === value}
+              onClick={() => setLocaleFilter(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+        {catalog.items
+          .filter((activity) => localeFilter === 'ALL' || activity.locale === localeFilter)
+          .map((activity) => {
+            const selected = entries.some((entry) => entry.activityId === activity.id);
+            let label = 'Add';
+            let accessibleName = `Add ${activity.title}`;
+            if (selected) {
+              label = 'Already added';
+              accessibleName = `Already added: ${activity.title}`;
+            } else if (entries.length >= 3) {
+              label = '3 selected';
+              accessibleName = `3 selected: ${activity.title}`;
+            }
+            return (
+              <ActivityRow activity={activity} key={activity.id}>
+                <div className="plan-picker-controls">
+                  <Button
+                    variant="secondary"
+                    data-plan-action="add"
+                    aria-label={accessibleName}
+                    disabled={disabled || selected || entries.length >= 3}
+                    onClick={() =>
+                      onChange([
+                        ...entries,
+                        { activityId: activity.id, activityVersion: activity.version },
+                      ])
+                    }
+                  >
+                    {label}
+                  </Button>
+                  <Popover label={`Preview ${activity.title}`} surfaceId="S-06">
+                    <QuickPreview
+                      activityId={activity.id}
+                      version={activity.version}
+                      returnTo={returnTo}
+                    />
+                  </Popover>
+                </div>
+              </ActivityRow>
+            );
+          })}
+        {catalog.items.length > 0 &&
+          catalog.items.filter(
+            (activity) => localeFilter === 'ALL' || activity.locale === localeFilter,
+          ).length === 0 && (
+            <div className="empty">
+              <p>No activities match this language filter.</p>
+              <Button variant="quiet" onClick={() => setLocaleFilter('ALL')}>
+                Show all languages
+              </Button>
+            </div>
+          )}
         {!catalog.items.length && <p>No activities are available. The saved selection is kept.</p>}
       </Panel>
     </div>
@@ -162,9 +271,15 @@ export function PlanEditor({ studentId }: { studentId: string }) {
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
   const [latest, setLatest] = useState<DTO['Plan']>();
+  const staleNoticeRef = useRef<HTMLDivElement>(null);
   const [leaving, setLeaving] = useState(false);
   const allowNavigation = useRef(false);
   const destination = useRef<NavigationIntent | undefined>(undefined);
+  useEffect(() => {
+    if (stale) {
+      staleNoticeRef.current?.querySelector<HTMLElement>('[data-conflict-reload]')?.focus();
+    }
+  }, [stale]);
   useEffect(() => {
     if (result.data) {
       setEntries(result.data.plan.entries);
@@ -232,13 +347,13 @@ export function PlanEditor({ studentId }: { studentId: string }) {
   }
   return (
     <>
-      <div className="breadcrumb">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
         <a href="/teacher/students">Students</a>
-        <span>›</span>
-        <a href={`/teacher/students/${studentId}`}>Overview</a>
-        <span>›</span>
-        <span>Activities</span>
-      </div>
+        <span aria-hidden="true">›</span>
+        <a href={`/teacher/students/${studentId}`}>{result.data?.student.alias ?? 'Overview'}</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Activities</span>
+      </nav>
       {result.loading && <p role="status">Loading activities…</p>}
       {result.error && (
         <Notice
@@ -252,9 +367,9 @@ export function PlanEditor({ studentId }: { studentId: string }) {
       {result.data && (
         <>
           <Identity
-            title={result.data.student.alias}
+            title="Activities"
+            alias={result.data.student.alias}
             avatarKey={result.data.student.avatarKey}
-            subtitle="Student activities"
           />
           <StudentWorkspaceNav studentId={studentId} active="Activities" />
           <h2 className="section-gap">Activities for the next learning session</h2>
@@ -282,51 +397,58 @@ export function PlanEditor({ studentId }: { studentId: string }) {
                 </Notice>
               )}
               {stale && (
-                <Notice title="Review the newer activities" tone="warning">
-                  <p>
-                    Your selection is kept. Read the latest saved order before choosing whether to
-                    replace it.
-                  </p>
-                  <Button onClick={() => void reloadVersion()} pending={busy} variant="secondary">
-                    Reload current version
-                  </Button>
-                  {latest && (
-                    <>
-                      <div className="batch-comparison">
-                        <div>
-                          <h3>Latest saved · version {latest.version}</h3>
-                          <PlanSummary entries={latest.entries} catalog={result.data.catalog} />
+                <div ref={staleNoticeRef}>
+                  <Notice title="Review the newer activities" tone="warning" live="alert">
+                    <p>
+                      Your selection is kept. Read the latest saved order before choosing whether to
+                      replace it.
+                    </p>
+                    <Button
+                      data-conflict-reload
+                      onClick={() => void reloadVersion()}
+                      pending={busy}
+                      variant="secondary"
+                    >
+                      Reload current version
+                    </Button>
+                    {latest && (
+                      <>
+                        <div className="batch-comparison">
+                          <div>
+                            <h3>Latest saved · version {latest.version}</h3>
+                            <PlanSummary entries={latest.entries} catalog={result.data.catalog} />
+                          </div>
+                          <div>
+                            <h3>Your selection</h3>
+                            <PlanSummary entries={entries} catalog={result.data.catalog} />
+                          </div>
                         </div>
-                        <div>
-                          <h3>Your selection</h3>
-                          <PlanSummary entries={entries} catalog={result.data.catalog} />
+                        <div className="actions">
+                          <Button
+                            variant="secondary"
+                            onClick={() => {
+                              setEntries(latest.entries);
+                              setInitial(JSON.stringify(latest.entries));
+                              setStale(false);
+                              setLatest(undefined);
+                            }}
+                          >
+                            Use latest activities
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            onClick={() => {
+                              setStale(false);
+                              setLatest(undefined);
+                            }}
+                          >
+                            I reviewed latest; keep my selection
+                          </Button>
                         </div>
-                      </div>
-                      <div className="actions">
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setEntries(latest.entries);
-                            setInitial(JSON.stringify(latest.entries));
-                            setStale(false);
-                            setLatest(undefined);
-                          }}
-                        >
-                          Use latest activities
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setStale(false);
-                            setLatest(undefined);
-                          }}
-                        >
-                          I reviewed latest; keep my selection
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </Notice>
+                      </>
+                    )}
+                  </Notice>
+                </div>
               )}
               <div className="actions between task-action-bar">
                 <Button

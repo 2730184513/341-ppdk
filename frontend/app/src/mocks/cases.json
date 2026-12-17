@@ -61,8 +61,8 @@
     },
     "headers": {},
     "request": {
-      "username": "341-ppdK",
-      "password": "341-ppdK"
+      "username": "demo-a",
+      "password": "example-only-not-a-real-password"
     }
   },
   {
@@ -281,7 +281,7 @@
           "schemaVersion": 1,
           "locale": "en",
           "itemCount": 3,
-          "digest": "e6ccde9558c2dfc4403fecf69d00b1c31ee6fe33eff3ad5447189cba8e26c5b5"
+          "digest": "7b98cca945197055753ef8b4874e9f99e0bca48cc72848798699a0b443819c9d"
         }
       ]
     },
@@ -682,7 +682,7 @@
       "planRevisionId": "3cd2bdf3-207f-50e2-b0a6-4fa11851d517",
       "profileVersion": 1,
       "status": "PREPARED",
-      "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325",
+      "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410",
       "createdAt": "2026-10-14T23:59:00.000Z",
       "activatedAt": null,
       "closedAt": null
@@ -717,7 +717,7 @@
       "planRevisionId": "3cd2bdf3-207f-50e2-b0a6-4fa11851d517",
       "profileVersion": 1,
       "status": "ACTIVE",
-      "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325",
+      "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410",
       "createdAt": "2026-10-14T23:59:00.000Z",
       "activatedAt": "2026-10-14T23:59:30.000Z",
       "closedAt": null
@@ -1409,8 +1409,8 @@
             },
             {
               "url": "/content/daily-sequences/v1/wash-hands-c1.svg",
-              "sha256": "d73367e2f5fb4088fad1d039a1757b692a0aab51f79c8777688c3c3f278c56a1",
-              "bytes": 565,
+              "sha256": "65e9b64f65bcd266f49eebb5bb500347a8c569f9c288c02b4b8e64c597c8b2f9",
+              "bytes": 796,
               "mediaType": "image/svg+xml"
             },
             {
@@ -1421,8 +1421,8 @@
             },
             {
               "url": "/content/daily-sequences/v1/wash-hands-c3.svg",
-              "sha256": "97d8d0e520e5213b2f8d9428527bd4c8ede4c6abade776f0bfcc0786d2a23802",
-              "bytes": 656,
+              "sha256": "24da13df6cf1853ffb18c5d98e64ec0ee277befda5bdd016d6795b9243d394e0",
+              "bytes": 1172,
               "mediaType": "image/svg+xml"
             },
             {
@@ -1432,10 +1432,10 @@
               "mediaType": "audio/wav"
             }
           ],
-          "digest": "e6ccde9558c2dfc4403fecf69d00b1c31ee6fe33eff3ad5447189cba8e26c5b5"
+          "digest": "7b98cca945197055753ef8b4874e9f99e0bca48cc72848798699a0b443819c9d"
         }
       ],
-      "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325"
+      "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410"
     },
     "headers": {},
     "request": null
@@ -1465,7 +1465,7 @@
     },
     "headers": {},
     "request": {
-      "bundleDigest": "7dba70aa6c939cc894d0c98ea5879375a7274fb11723da6b6db9928239dc3ba8"
+      "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410"
     }
   },
   {
@@ -1491,7 +1491,7 @@
       "planRevisionId": "3cd2bdf3-207f-50e2-b0a6-4fa11851d517",
       "profileVersion": 1,
       "status": "CLOSED",
-      "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325",
+      "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410",
       "createdAt": "2026-10-14T23:59:00.000Z",
       "activatedAt": "2026-10-14T23:59:30.000Z",
       "closedAt": "2026-10-15T00:00:10.000Z"
@@ -1737,7 +1737,7 @@
         "planRevisionId": "3cd2bdf3-207f-50e2-b0a6-4fa11851d517",
         "profileVersion": 1,
         "status": "ACTIVE",
-        "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325",
+        "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410",
         "createdAt": "2026-10-14T23:59:00.000Z",
         "activatedAt": "2026-10-14T23:59:30.000Z",
         "closedAt": null
@@ -2412,8 +2412,8 @@
               },
               {
                 "url": "/content/daily-sequences/v1/wash-hands-c1.svg",
-                "sha256": "d73367e2f5fb4088fad1d039a1757b692a0aab51f79c8777688c3c3f278c56a1",
-                "bytes": 565,
+                "sha256": "65e9b64f65bcd266f49eebb5bb500347a8c569f9c288c02b4b8e64c597c8b2f9",
+                "bytes": 796,
                 "mediaType": "image/svg+xml"
               },
               {
@@ -2424,8 +2424,8 @@
               },
               {
                 "url": "/content/daily-sequences/v1/wash-hands-c3.svg",
-                "sha256": "97d8d0e520e5213b2f8d9428527bd4c8ede4c6abade776f0bfcc0786d2a23802",
-                "bytes": 656,
+                "sha256": "24da13df6cf1853ffb18c5d98e64ec0ee277befda5bdd016d6795b9243d394e0",
+                "bytes": 1172,
                 "mediaType": "image/svg+xml"
               },
               {
@@ -2435,10 +2435,10 @@
                 "mediaType": "audio/wav"
               }
             ],
-            "digest": "e6ccde9558c2dfc4403fecf69d00b1c31ee6fe33eff3ad5447189cba8e26c5b5"
+            "digest": "7b98cca945197055753ef8b4874e9f99e0bca48cc72848798699a0b443819c9d"
           }
         ],
-        "bundleDigest": "ff61f91e7a2e61df6bd88441f94d0bbfe7dfb8067ea75ec19fb4412454fa2325"
+        "bundleDigest": "a9d8b05be219c0e7e43793903fb77db93dff70bafedee9940f62a98af269f410"
       },
       "evidence": {
         "attemptId": "fdc46b89-c0ee-561f-89d4-019ad7b1754e",
@@ -2650,8 +2650,8 @@
     },
     "headers": {},
     "request": {
-      "username": "341-ppdK",
-      "password": "341-ppdK"
+      "username": "demo-a",
+      "password": "example-only-not-a-real-password"
     }
   },
   {

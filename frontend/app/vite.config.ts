@@ -50,6 +50,30 @@ export default defineConfig(({ command }) => {
               fileName,
               source: fs.readFileSync('public/' + fileName),
             });
+          const precacheAssets = [
+            ...new Set(
+              Object.values(bundle)
+                .map((entry) => entry.fileName.replaceAll('\\', '/'))
+                .filter(
+                  (fileName) =>
+                    fileName.startsWith('assets/') &&
+                    (fileName.endsWith('.js') || fileName.endsWith('.css')),
+                ),
+            ),
+          ].sort();
+          this.emitFile({
+            type: 'asset',
+            fileName: 'precache-manifest.json',
+            source: JSON.stringify(
+              {
+                version: 1,
+                runtime: `${runtime}:${realm}`,
+                assets: precacheAssets.map((fileName) => '/' + fileName),
+              },
+              null,
+              2,
+            ),
+          });
           if (!liveBuild) return;
           const graph = [
             ...new Set(
@@ -97,18 +121,6 @@ export default defineConfig(({ command }) => {
       assetsInlineLimit: 0,
       // The course runtime targets maintained Chromium, which supports native modulepreload.
       modulePreload: { polyfill: false },
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'application',
-                test: /\/app\/src\/(?!mocks\/|features\/dev\/)/,
-              },
-            ],
-          },
-        },
-      },
     },
     test: { include: ['src/**/*.test.ts'] },
   };

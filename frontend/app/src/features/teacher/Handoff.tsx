@@ -73,7 +73,7 @@ export function Handoff({ studentId, onSession }: { studentId: string; onSession
       {busy && phase === 'activate' && (
         <div className="section-gap" role="status">
           <Notice title="Starting learning" tone="info">
-            Please wait while this handover is confirmed.
+            Please wait while this session is confirmed.
           </Notice>
         </div>
       )}
@@ -126,21 +126,21 @@ export function Handoff({ studentId, onSession }: { studentId: string; onSession
       )}
       {conflictPanel && (
         <Dialog
-          title="Another handover needs attention"
+          title="Another session needs attention"
           surfaceId="S-19"
           onClose={() => setConflictPanel(false)}
         >
           <p>
-            A saved arrangement may already be active. Use the original device or a handover known
-            on this device. Keep its frozen activities and saved practices.
+            A saved arrangement may already be active. Use the original device or a session known on
+            this device. Keep its frozen activities and saved practices.
           </p>
-          <p>This device cannot discover or reclaim unknown handovers.</p>
+          <p>This device cannot discover or reclaim unknown sessions.</p>
           <div className="actions">
             <Button variant="secondary" data-safe onClick={() => setConflictPanel(false)}>
               Keep this preparation
             </Button>
             <a className="button secondary" href="/teacher/sync">
-              Review known handovers
+              Review known sessions
             </a>
           </div>
         </Dialog>

@@ -39,12 +39,12 @@ export function HandoffNotices({
       )}
       {result.data?.student.archived && (
         <Notice title="Archived profile" tone="warning">
-          This profile cannot start or resume a handover.
+          This profile cannot start or resume a learning session.
         </Notice>
       )}
       {children}
       {displayError && !checkFailure && (
-        <Notice title={errorTitle} tone="warning">
+        <Notice title={errorTitle} tone="warning" live="alert">
           {displayError}
           {problem && [401, 403].includes(problem.status) && (
             <a className="button secondary" href="/login?reauth=1" onClick={reauthenticate}>
@@ -53,13 +53,13 @@ export function HandoffNotices({
           )}
           {reviewRequired && (
             <p>
-              Keep the original preparation. A prepared snapshot can be cancelled explicitly; an
-              active handover keeps its original supports.
+              Keep the original preparation. A prepared session can be cancelled explicitly; an
+              active session keeps its original supports.
             </p>
           )}
           {error.includes('active arrangement') && (
             <p data-surface="S-19">
-              Use the original device or a locally known handover. Only handovers already known on
+              Use the original device or a locally known session. Only sessions already known on
               this device can be reviewed here.
             </p>
           )}

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageFrame } from '../../components/PageFrame';
 import { PauseStopGate, type PausePanel } from '../../components/PauseStopGate';
 import { Button } from '../../components/Button';
 import { Icon, Notice } from '../../components/ui';
 import type { LocalContext } from '../../storage/database';
 import { LearningStage, LearningSupports } from './LearningStage';
+import { learnerCopy, resolveLearnerLocale } from './learner-copy';
 import { useLearning } from './useLearning';
 import { useOnline } from '../../routes/useOnline';
 import { SoundToggle } from './useSound';
@@ -14,80 +15,114 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
   const online = useOnline();
   const [panel, setPanel] = useState<PausePanel>('pause');
   const { draft, item, activity, outcome } = learning;
+  const disabled = learning.busy || !!learning.error;
+  let focusTarget: 'terminal' | 'demonstrated' | undefined;
+  if (draft && !draft.paused) {
+    if (learning.terminal) focusTarget = 'terminal';
+    else if (outcome?.demonstrated) focusTarget = 'demonstrated';
+  }
+  const focusKey = focusTarget ? `${draft?.index ?? -1}:${focusTarget}` : undefined;
+  const lastFocused = useRef<string | undefined>(undefined);
   useEffect(() => {
     document
       .querySelector<HTMLElement>(draft?.paused ? '.pause-gate h1' : '.learner-instruction')
       ?.focus();
   }, [draft?.index, draft?.paused]);
+  useEffect(() => {
+    if (!focusKey) {
+      lastFocused.current = undefined;
+      return;
+    }
+    if (disabled || lastFocused.current === focusKey) return;
+    const selector =
+      focusTarget === 'terminal' ? '.learning-advance button' : 'button[data-example-done]';
+    const button = document.querySelector<HTMLButtonElement>(selector);
+    if (button && !button.disabled) {
+      button.focus();
+      lastFocused.current = focusKey;
+    }
+  }, [focusKey, focusTarget, disabled]);
+  const locale = resolveLearnerLocale(activity?.locale);
+  const copy = learnerCopy(locale);
   if (!draft || !item || !activity || !outcome)
     return (
-      <PageFrame className="learner-main">
+      <PageFrame className="learner-main" lang={copy.lang}>
         {learning.error ? (
-          <Notice title="Ask an adult for help" tone="warning">
-            {learning.error}
-          </Notice>
+          <section className="centered-task">
+            <h1>{copy.attempt.askAdultHeading}</h1>
+            <Notice title={copy.attempt.activityUnavailable} tone="warning" live="alert">
+              {learning.error}
+            </Notice>
+          </section>
         ) : (
-          <p role="status">Opening your saved activity…</p>
+          <p role="status">{copy.attempt.openingActivity}</p>
         )}
       </PageFrame>
     );
-  const disabled = learning.busy || !!learning.error;
-  let saveStatus = learning.saved ? 'Saved on this device' : 'Not saved yet';
-  if (learning.busy) saveStatus = 'Saving on this device…';
-  let feedback = outcome.firstSubmitted ? 'Try again' : '';
-  if (learning.terminal) feedback = outcome.demonstrated ? 'Help showed the order' : "That's right";
+  let saveStatus = learning.saved ? copy.attempt.saved : copy.attempt.notSavedYet;
+  if (learning.busy) saveStatus = copy.attempt.saving;
+  let feedback = outcome.firstSubmitted ? copy.attempt.tryAgain : '';
+  if (learning.terminal)
+    feedback = outcome.demonstrated ? copy.attempt.helpShowedOrder : copy.stage.correct;
+  const feedbackSeq = draft.envelope.items[draft.index].events.filter(
+    (entry) => entry.kind === 'ANSWER',
+  ).length;
   const notices = (
     <>
       {learning.error && (
         <Notice
-          title="Not saved yet"
+          title={copy.attempt.notSavedYet}
           tone="warning"
+          live="alert"
           action={
             <Button learner data-retry-save onClick={learning.retry}>
-              Try saving again
+              {copy.attempt.retrySave}
             </Button>
           }
         >
-          Your latest change is still here. Keep this page open and try saving again.
+          {copy.attempt.saveErrorBody}
         </Notice>
       )}
       {learning.audioError && (
-        <Notice title="Sound unavailable" tone="neutral">
+        <Notice title={copy.attempt.soundUnavailable} tone="neutral" live="status">
           {learning.audioError}
         </Notice>
       )}
       {learning.teacherError && (
-        <Notice title="Ask teacher could not open" tone="warning">
-          {learning.teacherError} Try Ask teacher again.
+        <Notice title={copy.attempt.askTeacherFailed} tone="warning" live="alert">
+          {learning.teacherError} {copy.attempt.askTeacherRetrySuffix}
         </Notice>
       )}
       {learning.block && (
         <Notice
-          title="An adult can help"
+          title={copy.attempt.adultCanHelp}
           tone="warning"
+          live="alert"
           action={
             learning.block === 'resource' ? (
               <Button learner onClick={() => void learning.retryResources()}>
-                Check pictures again
+                {copy.attempt.checkPicturesAgain}
               </Button>
             ) : undefined
           }
         >
-          Your place is kept. Ask an adult to help with this activity.
+          {copy.attempt.adultCanHelpBody}
         </Notice>
       )}
     </>
   );
   return (
-    <PageFrame className={`learner-main ${item.type === 'ORDER_STEPS' ? 'ordering-attempt' : ''}`}>
+    <PageFrame
+      className={`learner-main ${item.type === 'ORDER_STEPS' ? 'ordering-attempt' : ''}`}
+      lang={copy.lang}
+    >
       <div className="learner-top">
         <div>
-          <h2>{activity.title}</h2>
+          <p className="learner-activity-title">{activity.title}</p>
           <p aria-live="polite">
-            Question {draft.index + 1} of {activity.itemCount}
+            {copy.attempt.questionProgress(draft.index + 1, activity.itemCount)}
           </p>
         </div>
-        <SoundToggle sound={learning.sound} />
       </div>
       {notices}
       {draft.paused && !draft.terminal ? (
@@ -97,6 +132,7 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
           disabled={disabled}
           continueDisabled={!!learning.block}
           online={online}
+          copy={copy.pause}
           onPanel={setPanel}
           onContinue={learning.resume}
           onStop={learning.stop}
@@ -108,6 +144,8 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
             key={learning.resourceRevision}
             onResourceFailure={learning.resourceFailure}
             item={item}
+            itemIndex={draft.index}
+            displaySeed={`${local.info.contextId}:${activity.id}`}
             optionCount={local.bundle.settings.optionCount}
             selected={draft.selected}
             order={draft.order}
@@ -116,6 +154,8 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
             terminal={learning.terminal}
             locked={disabled}
             feedback={feedback}
+            feedbackSeq={feedbackSeq}
+            copy={copy.stage}
             onChoose={learning.choose}
             onUndo={learning.undo}
             onCheck={() =>
@@ -129,7 +169,9 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
           <div className="learning-advance">
             {learning.terminal && (
               <Button learner disabled={disabled} onClick={learning.next}>
-                {draft.index === activity.itemCount - 1 ? 'Finish activity' : 'Continue'}
+                {draft.index === activity.itemCount - 1
+                  ? copy.attempt.finishActivity
+                  : copy.attempt.continueLabel}
               </Button>
             )}
           </div>
@@ -140,15 +182,18 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
               disabled={disabled || learning.terminal}
               onClick={() => learning.event({ kind: 'SKIP' })}
             >
-              <Icon name="skip" /> Skip this question
+              <Icon name="skip" /> {copy.attempt.skipQuestion}
             </Button>
           </div>
           <LearningSupports
             sound={learning.sound.enabled && learning.sound.ready}
+            soundBusy={learning.sound.busy}
             helpUsed={outcome.hinted || outcome.demonstrated}
             disabled={disabled || learning.terminal}
             breakDisabled={disabled}
-            onReplay={() => void learning.replay()}
+            copy={copy.supports}
+            onReplay={() => void learning.replay(false)}
+            onEnableAndReplay={() => void learning.replay(true)}
             onHelp={() =>
               learning.event({
                 kind: item.type === 'SELECT_ONE' ? 'HINT_REVEALED' : 'DEMO_REVEALED',
@@ -161,10 +206,17 @@ export function LearningAttempt({ attemptId, local }: { attemptId: string; local
           />
         </>
       )}
-      <p className="learning-save-status" role="status">
-        {saveStatus}
-      </p>
-      {!online && <p className="muted">Offline · Your activity stays on this device.</p>}
+      <div className="learner-bottom-sound">
+        <SoundToggle
+          sound={learning.sound}
+          disabled={disabled}
+          label={copy.sound.label}
+          onLabel={copy.sound.on}
+          offLabel={copy.sound.off}
+        />
+      </div>
+      <p className="learning-save-status">{saveStatus}</p>
+      {!online && <p className="muted">{copy.attempt.offlineNote}</p>}
     </PageFrame>
   );
 }

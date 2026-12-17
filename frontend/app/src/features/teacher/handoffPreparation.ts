@@ -45,14 +45,10 @@ export async function loadPreparedBundle(
   known?: LocalContext,
 ) {
   if (known?.closeUnknown)
-    throw new Error(
-      'Closure is unconfirmed. Review this known handover in Sync before continuing.',
-    );
+    throw new Error('Closure is unconfirmed. Review this known session in Sync before continuing.');
   const info = known ? await api.context(input.contextId) : await api.prepare(input);
   if (info.status === 'CLOSED')
-    throw new Error(
-      'This known handover is closed. Review the profile before preparing a new one.',
-    );
+    throw new Error('This known session is closed. Review the profile before preparing a new one.');
   const bundle = await api.bundle(info.contextId);
   const candidate: LocalContext = { info, bundle, input, ready: false };
   await saveLocal('context:' + info.contextId, candidate);
@@ -71,7 +67,11 @@ export async function verifyPreparedBundle(
   await prepareResources(candidate.bundle, (count, total) =>
     mark(0, 'checking', `${count} of ${total} verified`),
   );
-  await import('../learning/LearnerArea');
+  await Promise.all([
+    import('../learning/LearnerArea'),
+    import('../adult/AdultHelp'),
+    import('../../api/parse'),
+  ]);
   await prepareAppShell();
   mark(0, 'ready', 'Resources ready');
   mark(3, 'ready', 'Media ready');
@@ -121,9 +121,13 @@ export function handoffProblem(error: unknown) {
     status: error.status,
     code,
     conflict: code === 'ACTIVE_CONTEXT_EXISTS',
-    review: ['CONTEXT_STALE', 'CONTEXT_CLOSED', 'STUDENT_ARCHIVED', 'CONTEXT_CONFLICT'].includes(
-      code,
-    ),
+    review: [
+      'CONTEXT_STALE',
+      'CONTEXT_CLOSED',
+      'STUDENT_ARCHIVED',
+      'CONTEXT_ID_CONFLICT',
+      'CONTEXT_CONFLICT',
+    ].includes(code),
   };
 }
 
@@ -137,7 +141,7 @@ export async function inspectOriginalPreparation(input: DTO['PrepareContextReque
   }
   if (info && info.status !== 'CLOSED') {
     throw new Error(
-      'This preparation exists. Keep its ID and check resources, or review known handovers in Sync.',
+      'This preparation exists. Keep its record and check resources, or review known sessions in Sync.',
     );
   }
   return info;
@@ -155,7 +159,7 @@ export function activationFailure(error: unknown, sent: boolean, acknowledged: b
     problem,
     conflict: rejected && !!problem?.conflict,
     review: rejected && !!problem?.review,
-    message: error instanceof Error ? error.message : 'Check the handover before continuing.',
+    message: error instanceof Error ? error.message : 'Check the session before continuing.',
   };
 }
 

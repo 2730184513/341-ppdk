@@ -34,6 +34,7 @@ export function Report({ studentId, path }: { studentId: string; path: string })
       <Notice
         title="Check the report filters"
         tone="warning"
+        live="alert"
         action={
           <a className="button secondary" href={`/teacher/students/${studentId}/progress`}>
             Reset report filters
@@ -99,6 +100,7 @@ function ReportBody({
         <Notice
           title="Sign in to refresh this report"
           tone="warning"
+          live="alert"
           action={
             <a className="button secondary" href="/login?reauth=1">
               Sign in again
@@ -260,103 +262,107 @@ function ReportHeader({
   const [filterError, setFilterError] = useState('');
   return (
     <>
-      <div className="breadcrumb">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
         <a href="/teacher/students">Students</a>
+        <span aria-hidden="true">›</span>
         <a href={`/teacher/students/${studentId}`}>{identity.data?.student.alias ?? 'Profile'}</a>
-        <span>Progress</span>
-      </div>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Progress</span>
+      </nav>
       <Identity
         title="Progress"
         loading={identity.loading && !identity.data}
         alias={identity.data?.student.alias}
         avatarKey={identity.data?.student.avatarKey}
+      />
+      <form
+        className="row report-toolbar report-toolbar-bar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          try {
+            filterQuery(draft);
+            setFilterError('');
+            apply(draft);
+          } catch (error) {
+            setFilterError(error instanceof Error ? error.message : 'Check the dates.');
+          }
+        }}
       >
-        <form
-          className="row report-toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            try {
-              filterQuery(draft);
+        <label>
+          Reporting period
+          <select
+            aria-label="Reporting period"
+            value={draft.range}
+            onChange={(event) => {
+              const range = event.target.value as Filter['range'];
+              setDraft({ ...draft, range });
               setFilterError('');
-              apply(draft);
-            } catch (error) {
-              setFilterError(error instanceof Error ? error.message : 'Check the dates.');
-            }
-          }}
-        >
-          <label>
-            Reporting period
-            <select
-              aria-label="Reporting period"
-              value={draft.range}
-              onChange={(event) => {
-                const range = event.target.value as Filter['range'];
-                setDraft({ ...draft, range });
-                setFilterError('');
-              }}
-            >
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-              <option value="all">All dates</option>
-              <option value="custom">Custom dates</option>
-            </select>
-          </label>
-          <label>
-            Activity
-            <select
-              aria-label="Reporting activity"
-              value={draft.activityId}
-              onChange={(event) => setDraft({ ...draft, activityId: event.target.value })}
-            >
-              <option value="">All activities</option>
-              {identity.data?.catalog.items.map((activity) => (
-                <option key={activity.id} value={activity.id}>
-                  {activity.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {draft.range === 'custom' && (
-            <>
-              <label>
-                Start date
-                <input
-                  type="date"
-                  aria-invalid={!!filterError || undefined}
-                  aria-describedby={filterError ? 'report-filter-error' : undefined}
-                  value={draft.start}
-                  onChange={(event) => {
-                    setDraft({ ...draft, start: event.target.value });
-                    setFilterError('');
-                  }}
-                />
-              </label>
-              <label>
-                End date
-                <input
-                  type="date"
-                  aria-invalid={!!filterError || undefined}
-                  aria-describedby={filterError ? 'report-filter-error' : undefined}
-                  value={draft.end}
-                  onChange={(event) => {
-                    setDraft({ ...draft, end: event.target.value });
-                    setFilterError('');
-                  }}
-                />
-              </label>
-            </>
-          )}
-          <Button type="submit">Apply</Button>
-          {filterError && (
-            <p id="report-filter-error" className="report-filter-error" role="alert">
-              {filterError}
-            </p>
-          )}
-          <Button type="button" variant="secondary" onClick={refresh}>
-            Refresh
-          </Button>
-        </form>
-      </Identity>
+            }}
+          >
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="all">All dates</option>
+            <option value="custom">Custom dates</option>
+          </select>
+        </label>
+        <label>
+          Activity
+          <select
+            aria-label="Reporting activity"
+            value={draft.activityId}
+            onChange={(event) => setDraft({ ...draft, activityId: event.target.value })}
+          >
+            <option value="">All activities</option>
+            {identity.data?.catalog.items.map((activity) => (
+              <option key={activity.id} value={activity.id}>
+                {activity.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        {draft.range === 'custom' && (
+          <>
+            <label>
+              Start date
+              <input
+                type="date"
+                aria-invalid={!!filterError || undefined}
+                aria-describedby={filterError ? 'report-filter-error' : undefined}
+                value={draft.start}
+                onChange={(event) => {
+                  setDraft({ ...draft, start: event.target.value });
+                  setFilterError('');
+                }}
+              />
+            </label>
+            <label>
+              End date
+              <input
+                type="date"
+                aria-invalid={!!filterError || undefined}
+                aria-describedby={filterError ? 'report-filter-error' : undefined}
+                value={draft.end}
+                onChange={(event) => {
+                  setDraft({ ...draft, end: event.target.value });
+                  setFilterError('');
+                }}
+              />
+            </label>
+          </>
+        )}
+        <Button type="submit">Apply</Button>
+        <Button type="button" variant="secondary" onClick={refresh}>
+          Refresh
+        </Button>
+        {filterError && (
+          <p id="report-filter-error" className="report-filter-error" role="alert">
+            <span className="report-filter-error-icon" aria-hidden="true">
+              !
+            </span>
+            {filterError}
+          </p>
+        )}
+      </form>
       {filter.range === 'custom' && (
         <p className="muted report-applied-range">
           {filter.start} – {filter.end} (UTC+8) · Inclusive dates
@@ -432,7 +438,8 @@ function ReportDevice({
           Adult assistance: Unknown · Other devices: Unknown. Neither is inferred from this browser.
         </p>
         <p>
-          The summary and practice list are read separately and do not share an atomic snapshot.
+          The summary counts and practice list load separately and may reflect slightly different
+          moments.
         </p>
         {view.ready && (
           <dl className="report-local-counts">
@@ -491,8 +498,8 @@ function ReportSummary({ summary }: { summary: Query<Awaited<ReturnType<typeof a
             <p>Generated: {formatTime(summary.data.generatedAt)} · UTC+8</p>
             <p>Latest service receipt: {formatTime(summary.data.latestReceivedAt)} · UTC+8</p>
             <p>
-              Summary and list have independent snapshots. An empty receipt time means no receipt is
-              available.
+              Summary counts and the practice list load separately. An empty receipt time means no
+              receipt is available.
             </p>
           </details>
         </>
@@ -624,7 +631,7 @@ function ReportIssueDialog({
             here.
           </p>
           {issueError && (
-            <Notice title="Action not confirmed" tone="warning">
+            <Notice title="Action not confirmed" tone="warning" live="alert">
               {issueError}
             </Notice>
           )}

@@ -10,9 +10,10 @@
 .report-provenance .popover-host > summary {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 12px;
   background: transparent;
   border: 0;
@@ -60,8 +61,16 @@
 .attempt-row > * {
   min-width: 0;
 }
+.attempt-row > p {
+  margin: 0;
+}
 .mobile-label {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .evidence-json {
   max-height: 480px;
@@ -114,6 +123,12 @@
     grid-column: 1 / -1;
   }
   .mobile-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
     display: block;
     color: var(--muted);
     margin-bottom: var(--space-4);
@@ -132,10 +147,64 @@
 
 .report-toolbar {
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  align-items: end;
+}
+.report-toolbar-bar {
+  margin: calc(-1 * var(--space-16)) 0 var(--space-24);
+  padding: var(--space-16);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
 }
 .report-toolbar select {
   max-width: 220px;
+}
+.report-filter-error {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: var(--space-4) 0 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+.report-filter-error-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--danger-surface);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.detail-nested-disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: var(--space-8);
+  font-weight: 600;
+  cursor: pointer;
+}
+.badge.outcome-unfinished {
+  background: var(--warning-surface);
+  color: var(--warning);
+  border: 1px solid var(--warning);
+}
+.badge.outcome-unstarted {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px dashed var(--control-border);
+}
+.report-device a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
 }
 .report-device {
   display: flex;
@@ -308,7 +377,8 @@
 .sync-filters .button[aria-pressed='true'] {
   background: var(--selected);
   color: var(--selected-text);
-  outline: 1px solid var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 .session-recovery {
   margin-top: var(--space-24);

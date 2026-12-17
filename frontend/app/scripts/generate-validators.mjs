@@ -6,7 +6,7 @@ import standalone from 'ajv/dist/standalone/index.js';
 const contract = JSON.parse(fs.readFileSync('../contracts/http/openapi.json', 'utf8'));
 const ajv = new Ajv2020({
   strict: false,
-  allErrors: true,
+  allErrors: false,
   code: { source: true, esm: true },
   inlineRefs: false,
 });

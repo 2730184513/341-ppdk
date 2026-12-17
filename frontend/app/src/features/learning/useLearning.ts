@@ -38,14 +38,25 @@ export function useLearning(attemptId: string, local: LocalContext) {
   const candidate = useRef<Draft | undefined>(undefined);
   const current = useRef<Draft | undefined>(undefined);
   const writing = useRef(false);
+  const leaving = useRef(false);
   const pauseRequested = useRef(false);
   const activeStart = useRef(performance.now());
   const alive = useRef(true);
   const replaying = useRef(false);
   useNavigationGuard(
-    () => writing.current || !!candidate.current,
+    () => !leaving.current && (writing.current || !!candidate.current),
     () => setError('This change is not confirmed locally. Keep this page open and retry saving.'),
   );
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!leaving.current && (writing.current || candidate.current)) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    addEventListener('beforeunload', onBeforeUnload);
+    return () => removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
   const activity = local.bundle.activities.find((entry) => entry.id === draft?.envelope.activityId);
   const item = activity?.items[draft?.index ?? 0];
   const outcome =
@@ -60,6 +71,7 @@ export function useLearning(attemptId: string, local: LocalContext) {
   useEffect(() => {
     let active = true;
     alive.current = true;
+    leaving.current = false;
     const fresh = freshAttempts.has(attemptId);
     void (async () => {
       await acquireLearningLock(local.info.contextId);
@@ -67,8 +79,9 @@ export function useLearning(attemptId: string, local: LocalContext) {
       const stored = await readLocal<Draft>('draft:' + attemptId);
       if (!active) return;
       if (!stored || stored.envelope.contextId !== local.info.contextId)
-        throw new Error('This practice is not available in this arrangement.');
+        throw new Error('This practice is not available in this learning session.');
       if (stored.terminal) {
+        leaving.current = true;
         navigate('/learn/result/' + stored.envelope.attemptId, true);
         return;
       }
@@ -76,6 +89,7 @@ export function useLearning(attemptId: string, local: LocalContext) {
       await saveDraft(restored, local);
       if (active) {
         freshAttempts.delete(attemptId);
+        activeStart.current = performance.now();
         adopt(restored);
         setSaved(true);
         if (learningBudgetReached(restored) && !restored.terminal) setBlock('budget');
@@ -89,24 +103,40 @@ export function useLearning(attemptId: string, local: LocalContext) {
       stopAudio();
     };
   }, [attemptId, local.info.contextId]);
+  const hideHandlerRef = useRef<() => void>(() => undefined);
+  hideHandlerRef.current = () => {
+    if (!document.hidden) return;
+    stopAudio();
+    pauseRequested.current = true;
+    const value = current.current;
+    if (!writing.current && !candidate.current && value && !value.paused && !value.terminal)
+      void commit(withTime({ ...value, paused: true }));
+  };
   useEffect(() => {
-    function hide() {
-      if (!document.hidden) return;
-      stopAudio();
-      pauseRequested.current = true;
-      const value = current.current;
-      if (!writing.current && !candidate.current && value && !value.paused && !value.terminal)
-        void commit(withTime({ ...value, paused: true }));
-    }
+    const hide = () => hideHandlerRef.current();
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
-  });
+  }, []);
   function elapsed() {
     return Math.max(0, Math.round(performance.now() - activeStart.current));
   }
+  function activeActivityFor(value: Draft) {
+    return local.bundle.activities.find((entry) => entry.id === value.envelope.activityId);
+  }
+  function isItemTerminal(value: Draft, act?: Activity) {
+    const currentActivity = act ?? activeActivityFor(value);
+    const currentItem = currentActivity?.items[value.index];
+    if (!currentItem) return false;
+    return isTerminal(
+      replayItem(currentItem, value.envelope.items[value.index], local.bundle.settings.optionCount)
+        .outcome,
+    );
+  }
   function withTime(value: Draft) {
     const next = structuredClone(value);
-    if (!current.current?.paused && activity && !terminal) {
+    const currentValue = current.current;
+    const currentActivity = activeActivityFor(value);
+    if (!currentValue?.paused && currentActivity && !isItemTerminal(value, currentActivity)) {
       next.envelope.items[next.index].activeMs += Math.min(
         elapsed(),
         Math.max(0, MAX_ACTIVE_MS - next.envelope.activeMs),
@@ -122,6 +152,7 @@ export function useLearning(attemptId: string, local: LocalContext) {
     setBusy(true);
     setSaved(false);
     setError('');
+    let keepLocked = false;
     try {
       await saveDraft(value, local);
       let committed = value;
@@ -137,7 +168,9 @@ export function useLearning(attemptId: string, local: LocalContext) {
       setSaved(true);
       activeStart.current = performance.now();
       if (committed.terminal) {
-        writing.current = false;
+        // Keep writing.current locked through unmount while allowing navigation to the saved result.
+        keepLocked = true;
+        leaving.current = true;
         navigate('/learn/result/' + committed.envelope.attemptId, true);
       }
       return true;
@@ -146,17 +179,20 @@ export function useLearning(attemptId: string, local: LocalContext) {
         setError(e instanceof Error ? e.message : 'Not saved. Keep this page open and retry.');
       return false;
     } finally {
-      writing.current = false;
-      if (alive.current) setBusy(false);
+      if (!keepLocked) {
+        writing.current = false;
+        if (alive.current) setBusy(false);
+      }
     }
   }
   function event(input: EventInput) {
     const value = current.current;
+    const currentActivity = value ? activeActivityFor(value) : undefined;
     if (
       !value ||
       value.paused ||
       value.terminal ||
-      !activity ||
+      !currentActivity ||
       writing.current ||
       candidate.current ||
       block
@@ -168,8 +204,14 @@ export function useLearning(attemptId: string, local: LocalContext) {
     try {
       next =
         input.kind === 'SKIP'
-          ? skipDraft(value, activity, local.bundle.settings, value.paused ? 0 : elapsed())
-          : appendEvent(value, activity, input, value.paused ? 0 : elapsed());
+          ? skipDraft(value, currentActivity, local.bundle.settings, value.paused ? 0 : elapsed())
+          : appendEvent(
+              value,
+              currentActivity,
+              input,
+              value.paused ? 0 : elapsed(),
+              local.bundle.settings.optionCount,
+            );
       activeStart.current = performance.now();
       if (!next.terminal && learningBudgetReached(next)) {
         next.paused = true;
@@ -177,16 +219,22 @@ export function useLearning(attemptId: string, local: LocalContext) {
         setBlock('budget');
       }
     } catch (error) {
-      if (!(error instanceof LearningBudgetReached)) console.error(error);
-      setBlock('budget');
-      pause();
+      if (error instanceof LearningBudgetReached) {
+        setBlock('budget');
+        pause();
+      } else {
+        console.error(error);
+        setError(
+          error instanceof Error ? error.message : 'That choice could not be recorded. Try again.',
+        );
+      }
       return;
     }
     // Feedback is immediate; saved status and navigation wait for the transaction.
     if (
       isTerminal(
         replayItem(
-          activity.items[next.index],
+          currentActivity.items[next.index],
           next.envelope.items[next.index],
           local.bundle.settings.optionCount,
         ).outcome,
@@ -198,86 +246,124 @@ export function useLearning(attemptId: string, local: LocalContext) {
     requestAnimationFrame(() => {
       const metrics = window as unknown as { __PPDK_FEEDBACK__?: { engine: string; ms: number }[] };
       metrics.__PPDK_FEEDBACK__ ??= [];
-      metrics.__PPDK_FEEDBACK__.push({ engine: activity.type, ms: performance.now() - start });
+      metrics.__PPDK_FEEDBACK__.push({
+        engine: currentActivity.type,
+        ms: performance.now() - start,
+      });
     });
     void commit(next);
   }
   function choose(id: string) {
-    if (!draft || !item || busy || candidate.current) return;
-    if (item.type === 'SELECT_ONE') {
+    const value = current.current;
+    const currentActivity = value ? activeActivityFor(value) : undefined;
+    const currentItem = currentActivity?.items[value?.index ?? 0];
+    if (
+      !value ||
+      value.paused ||
+      value.terminal ||
+      !currentItem ||
+      writing.current ||
+      candidate.current ||
+      block
+    )
+      return;
+    if (currentItem.type === 'SELECT_ONE') {
       event({ kind: 'ANSWER', answer: { type: 'SELECT_ONE', selectedChoiceId: id } });
       return;
     }
-    if (draft.order.includes(id)) return;
-    const next = withTime({ ...draft, order: [...draft.order, id] });
+    if (value.order.includes(id)) return;
+    const next = withTime({ ...value, order: [...value.order, id] });
     adopt(next);
     void commit(next);
   }
   function pause() {
     stopAudio();
     pauseRequested.current = true;
-    if (draft && !writing.current && !candidate.current)
-      void commit(withTime({ ...draft, paused: true }));
+    const value = current.current;
+    if (value && !value.terminal && !writing.current && !candidate.current)
+      void commit(withTime({ ...value, paused: true }));
   }
   function resume() {
-    if (!draft || writing.current || candidate.current || block) return;
+    const value = current.current;
+    if (!value || value.terminal || writing.current || candidate.current || block) return;
     pauseRequested.current = false;
-    void commit({ ...draft, paused: false });
+    void commit({ ...value, paused: false });
   }
   function next() {
     stopAudio();
-    if (draft && activity && !writing.current && !candidate.current && terminal)
+    const value = current.current;
+    const currentActivity = value ? activeActivityFor(value) : undefined;
+    if (
+      value &&
+      !value.terminal &&
+      currentActivity &&
+      !writing.current &&
+      !candidate.current &&
+      isItemTerminal(value, currentActivity)
+    )
       void commit(
-        draft.index === activity.items.length - 1
-          ? freezeDraft(draft, activity, local.bundle.settings, 'FINISHED')
-          : advanceDraft(draft, activity),
+        value.index === currentActivity.items.length - 1
+          ? freezeDraft(value, currentActivity, local.bundle.settings, 'FINISHED')
+          : advanceDraft(value, currentActivity, local.bundle.settings.optionCount),
       );
   }
   function undo() {
-    if (draft && !writing.current && !candidate.current)
-      void commit(withTime({ ...draft, order: draft.order.slice(0, -1) }));
+    const value = current.current;
+    if (value && !value.paused && !value.terminal && !writing.current && !candidate.current)
+      void commit(withTime({ ...value, order: value.order.slice(0, -1) }));
   }
   function stop() {
-    if (!draft || !activity || writing.current || candidate.current) return;
+    const value = current.current;
+    const currentActivity = value ? activeActivityFor(value) : undefined;
+    if (!value || value.terminal || !currentActivity || writing.current || candidate.current)
+      return;
     stopAudio();
-    const value = withTime(draft);
-    const allTerminal = value.envelope.items.every((entry, index) =>
+    const timed = withTime(value);
+    const allTerminal = timed.envelope.items.every((entry, index) =>
       isTerminal(
-        replayItem(activity.items[index], entry, local.bundle.settings.optionCount).outcome,
+        replayItem(currentActivity.items[index], entry, local.bundle.settings.optionCount).outcome,
       ),
     );
     void commit(
-      freezeDraft(value, activity, local.bundle.settings, allTerminal ? 'FINISHED' : 'STOPPED'),
+      freezeDraft(
+        timed,
+        currentActivity,
+        local.bundle.settings,
+        allTerminal ? 'FINISHED' : 'STOPPED',
+      ),
     );
   }
-  async function replay() {
+  async function replay(allowEnable = false) {
+    const value = current.current;
+    const currentActivity = value ? activeActivityFor(value) : undefined;
+    const currentItem = currentActivity?.items[value?.index ?? 0];
     if (
-      !item ||
-      !sound.enabled ||
-      !sound.ready ||
-      terminal ||
-      busy ||
+      !value ||
+      !currentItem ||
+      isItemTerminal(value, currentActivity) ||
       writing.current ||
       !!candidate.current ||
-      draft?.paused ||
+      value.paused ||
+      value.terminal ||
       replaying.current ||
       block
     )
       return;
-    const index = draft?.index;
+    if (!sound.enabled) {
+      if (!allowEnable) return;
+      const turnedOn = await sound.enable();
+      if (!turnedOn) return;
+    } else if (!sound.ready) {
+      return;
+    }
+    const index = value.index;
     replaying.current = true;
     try {
-      await playAudio(item.instructionAudioUrl);
-      const value = current.current;
-      if (!alive.current || !value || value.index !== index || value.paused || value.terminal)
+      await playAudio(currentItem.instructionAudioUrl);
+      const latest = current.current;
+      if (!alive.current || !latest || latest.index !== index || latest.paused || latest.terminal)
         return;
-      if (
-        isTerminal(
-          replayItem(item, value.envelope.items[value.index], local.bundle.settings.optionCount)
-            .outcome,
-        )
-      )
-        return;
+      if (isItemTerminal(latest, currentActivity)) return;
       event({ kind: 'REPLAY' });
       setAudioError('');
     } catch (error) {

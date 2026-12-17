@@ -45,14 +45,14 @@ export function InitialHandoff({
             })
           )}
           <p className="muted">
-            Saved arrangement · A handover is frozen only after preparation succeeds.
+            Saved arrangement · Activities and settings are locked only after preparation succeeds.
           </p>
         </Panel>
         <Panel title="Current profile">
           {data ? (
             <SettingsSummary
               settings={data.student.settings}
-              basis="For the next handover"
+              basis="For the next session"
               variant="compact"
             />
           ) : (
