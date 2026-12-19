@@ -23,7 +23,7 @@ public final class CurriculumCaseImpl implements ICurriculumCase {
         this.access=access;this.identity=identity;this.curriculum=curriculum;
     }
     public List<ActivitySummaryResponseDTO> listActivities(CallerSecurityDTO caller) {
-        return access.execute(caller,false,owner -> curriculum.listActivities().stream().map(a -> new ActivitySummaryResponseDTO(
+        return access.execute(caller,false,owner -> curriculum.listActivitySummaries().stream().map(a -> new ActivitySummaryResponseDTO(
                 a.key().id(),a.key().version(),a.title(),a.type(),a.schemaVersion(),a.locale(),a.itemCount(),a.digest())).toList());
     }
     public ActivityDefinitionResponseDTO readActivity(CallerSecurityDTO caller,String id,int version) {

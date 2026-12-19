@@ -1,4 +1,4 @@
 package edu.usm.ppdk.api.dto;
 
-/** A null field here means it was omitted. HTTP input rejects explicit JSON null. */
+/** null只表示字段未提供；显式JSON null由HTTP入口拒绝。 */
 public record StudentPatchRequestDTO(String alias, String avatarKey, SupportSettingsDTO settings, Boolean archived) { }

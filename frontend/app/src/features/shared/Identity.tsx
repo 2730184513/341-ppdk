@@ -15,6 +15,7 @@ export function Avatar({
     <Artwork
       assetId={assetId}
       size={large ? 72 : 56}
+      maxPixelScale={1}
       className={`avatar ${large ? 'large' : ''}`}
     />
   );

@@ -23,12 +23,9 @@ public final class StudentCaseImpl implements IStudentCase {
     }
     public StudentResponseDTO create(CallerSecurityDTO caller, StudentCreateRequestDTO request) {
         return access.execute(caller,true,owner -> {
-            AvatarKeyVO avatar; RewardKindVO reward;
-            try { avatar=AvatarKeyVO.valueOf(request.avatarKey()); reward=RewardKindVO.valueOf(request.settings().rewardKind()); }
-            catch (IllegalArgumentException | NullPointerException bad) { throw BusinessException.invalid("settings", "Invalid avatar or reward kind"); }
-            var settings=request.settings();
-            return dto(OwnedStudentSnapshotVO.from(students.create(new StudentId(UUID.randomUUID()),owner,request.alias(),avatar,
-                    new SupportSettingsVO(settings.optionCount(),settings.soundEnabled(),settings.celebrationEnabled(),reward))));
+            AvatarKeyVO avatar = parseAvatar(request.avatarKey());
+            SupportSettingsVO settings = parseSettings(request.settings());
+            return dto(OwnedStudentSnapshotVO.from(students.create(new StudentId(UUID.randomUUID()),owner,request.alias(),avatar,settings)));
         });
     }
     public StudentResponseDTO read(CallerSecurityDTO caller, UUID id) {
@@ -36,19 +33,26 @@ public final class StudentCaseImpl implements IStudentCase {
     }
     public StudentResponseDTO update(CallerSecurityDTO caller, UUID id, long expectedVersion, StudentPatchRequestDTO request) {
         return access.execute(caller,true,owner -> {
-            AvatarKeyVO avatar=null; SupportSettingsVO settings=null;
-            try {
-                if(request.avatarKey()!=null)avatar=AvatarKeyVO.valueOf(request.avatarKey());
-                if(request.settings()!=null) {
-                    var s=request.settings();
-                    settings=new SupportSettingsVO(s.optionCount(),s.soundEnabled(),s.celebrationEnabled(),RewardKindVO.valueOf(s.rewardKind()));
-                }
-            } catch(IllegalArgumentException | NullPointerException bad) {
-                throw BusinessException.invalid("$","Invalid avatar or support settings");
-            }
+            AvatarKeyVO avatar = request.avatarKey() == null ? null : parseAvatar(request.avatarKey());
+            SupportSettingsVO settings = request.settings() == null ? null : parseSettings(request.settings());
             var patch=new StudentPatchVO(request.alias(),avatar,settings,request.archived());
             return dto(OwnedStudentSnapshotVO.from(students.edit(owner,new StudentId(id),expectedVersion,patch)));
         });
+    }
+    private static AvatarKeyVO parseAvatar(String value) {
+        try { return AvatarKeyVO.valueOf(value); }
+        catch (IllegalArgumentException | NullPointerException bad) {
+            throw BusinessException.invalid("avatarKey", "Invalid avatar key");
+        }
+    }
+    private static SupportSettingsVO parseSettings(SupportSettingsDTO s) {
+        if (s == null) throw BusinessException.invalid("settings", "Complete support settings are required");
+        RewardKindVO reward;
+        try { reward = RewardKindVO.valueOf(s.rewardKind()); }
+        catch (IllegalArgumentException | NullPointerException bad) {
+            throw BusinessException.invalid("settings.rewardKind", "Invalid reward kind");
+        }
+        return new SupportSettingsVO(s.optionCount(), s.soundEnabled(), s.celebrationEnabled(), reward);
     }
     public StudentPageResponseDTO list(CallerSecurityDTO caller, boolean includeArchived, int page, int pageSize) {
         return access.execute(caller,false,owner -> {

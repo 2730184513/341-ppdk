@@ -12,7 +12,7 @@ import edu.usm.ppdk.types.common.*;
 import edu.usm.ppdk.types.exception.StorageFailure;
 import java.util.*;
 
-/** Insert all rows in one case transaction. Read report details through one statement without replaying old events. */
+/** 一个Case事务内插入全部行；报告明细为单statement投影，不重放旧事件。 */
 public final class AttemptRepository implements IAttemptRepository {
     private final IAttemptDao dao;private final AttemptDocumentPort documents;private final LearningContextRecords contexts;
     public AttemptRepository(IAttemptDao dao,AttemptDocumentPort documents,ILearningBundlePort bundles) {this.dao=dao;this.documents=documents;this.contexts=new LearningContextRecords(bundles);}
@@ -31,12 +31,14 @@ public final class AttemptRepository implements IAttemptRepository {
         if(!canonical.equals(value.canonical()))throw new IllegalArgumentException("Canonical document does not match validated evidence");
         var po=new AttemptPO(value.id().toString(),value.contextId().value().toString(),value.studentId().value().toString(),value.ownerTeacherId().value().toString(),e.activity().id(),e.activity().version(),
                 e.deviceId().toString(),e.payloadVersion(),e.startedAt(),e.endedAt(),value.receivedAt(),e.activeMs(),e.endReason().name(),result.state().wireValue(),canonical.text(),canonical.sha256(),canonical.text(),documents.writeCounts(result.counts()),result.rewardKind()==null?null:result.rewardKind().name(),null,null);
-        // Identify the actual primary-key diagnostic. A 23505 raised by a trigger or another constraint is not an idempotency conflict.
+        // 必须识别实际主键诊断；触发器或后续新增约束的23505不属于幂等竞争。
         if(RepositoryCalls.run(()->dao.insert(po),StorageFailure.ConflictTarget.ATTEMPT_ID,"attempt_pkey")!=1)throw new IllegalStateException("Attempt insert failed");
+        var itemRows=new ArrayList<ItemResultPO>(result.items().size());
         for(int i=0;i<result.items().size();i++) {
-            var item=result.items().get(i);var raw=e.items().get(i);var row=new ItemResultPO(value.id().toString(),item.itemId(),i+1,raw.visited(),item.outcome().wireValue(),item.firstSubmitted(),item.firstCorrectUnassisted(),item.hinted(),item.demonstrated(),item.replayCount(),item.activeMs(),documents.writeItem(raw));
-            if(RepositoryCalls.run(()->dao.insertItem(row))!=1)throw new IllegalStateException("Item result insert failed");
+            var item=result.items().get(i);var raw=e.items().get(i);
+            itemRows.add(new ItemResultPO(value.id().toString(),item.itemId(),i+1,raw.visited(),item.outcome().wireValue(),item.firstSubmitted(),item.firstCorrectUnassisted(),item.hinted(),item.demonstrated(),item.replayCount(),item.activeMs(),documents.writeItem(raw)));
         }
+        if(!itemRows.isEmpty() && RepositoryCalls.run(()->dao.insertItems(itemRows))!=itemRows.size())throw new IllegalStateException("Item result batch insert failed");
         if(result.rewardKind()!=null && RepositoryCalls.run(()->dao.insertReward(value.id().toString(),result.rewardKind().name(),value.receivedAt()))!=1)throw new IllegalStateException("Reward insert failed");
     }
     private AttemptAggregate domain(AttemptPO p) {

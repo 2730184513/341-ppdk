@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** A persisted plan must contain entries. Version zero exists only inside the repository's first-insert transaction. */
+/** 已持久化计划必须非空；version0只在仓储首次插入事务内部暂存。 */
 public record LearningPlanAggregate(UUID id, StudentId studentId, long version, PlanRevisionEntity current,
                                      Instant createdAt, Instant updatedAt) {
     public LearningPlanAggregate {

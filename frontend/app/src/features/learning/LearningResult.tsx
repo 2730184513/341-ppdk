@@ -17,22 +17,34 @@ import { useQuery } from '../../api/useQuery';
 import { orderedPlan } from './plan';
 import { createDraft, type Draft } from './draft';
 import { markFreshAttempt } from './useLearning';
+import { learnerCopy, resolveLearnerLocale } from './learner-copy';
 import { useOnline } from '../../routes/useOnline';
 import { SoundToggle, useSound } from './useSound';
 
 export function LearningResult({ attemptId, local }: { attemptId: string; local: LocalContext }) {
   const result = useSavedResult(attemptId, local);
+  const activity = result.data
+    ? local.bundle.activities.find(
+        (entry) =>
+          entry.id === result.data!.queued.envelope.activityId &&
+          entry.version === result.data!.queued.envelope.activityVersion,
+      )
+    : undefined;
+  const copy = learnerCopy(resolveLearnerLocale(activity?.locale));
   return (
-    <PageFrame className="learner-main">
+    <PageFrame className="learner-main" lang={copy.lang}>
       <section className="centered-task learning-result">
-        {result.loading && <p role="status">Opening your saved result…</p>}
+        {result.loading && <p role="status">{copy.result.opening}</p>}
         {result.error && (
-          <Notice title="Ask an adult for help" tone="warning">
-            {result.error.message}
-          </Notice>
+          <>
+            <h1>{copy.result.askAdultHeading}</h1>
+            <Notice title={copy.result.askAdultHeading} tone="warning" live="alert">
+              {result.error.message}
+            </Notice>
+          </>
         )}
         {result.data && (
-          <SavedResultContent data={result.data} attemptId={attemptId} local={local} />
+          <SavedResultContent data={result.data} attemptId={attemptId} local={local} copy={copy} />
         )}
       </section>
     </PageFrame>
@@ -43,10 +55,12 @@ function SavedResultContent({
   data,
   attemptId,
   local,
+  copy,
 }: {
   data: NonNullable<ReturnType<typeof useSavedResult>['data']>;
   attemptId: string;
   local: LocalContext;
+  copy: ReturnType<typeof learnerCopy>;
 }) {
   const drafts = useQuery('result-plan:' + attemptId, () => allLocal<Draft>('draft:'));
   const plan = orderedPlan(local.bundle, drafts.data ?? []);
@@ -66,9 +80,9 @@ function SavedResultContent({
     receipt.state === state &&
     receipt.rewardKind === data.derived.rewardKind;
   const next = state !== 'ended_early' && !plan.active ? plan.next : undefined;
-  let title = 'Activity stopped';
-  if (state === 'completed') title = 'Activity completed';
-  if (state === 'finished_with_skips') title = 'Finished with skips';
+  let title = copy.result.stopped;
+  if (state === 'completed') title = copy.result.completed;
+  if (state === 'finished_with_skips') title = copy.result.finishedWithSkips;
   useEffect(() => {
     document.querySelector<HTMLElement>('.learning-result h1')?.focus();
   }, [attemptId, resting]);
@@ -106,31 +120,31 @@ function SavedResultContent({
   }
   return (
     <>
-      <SoundToggle sound={sound} disabled={busy} />
-      <h1 tabIndex={-1}>{resting ? 'Take a little break' : title}</h1>
+      <h1 tabIndex={-1}>{resting ? copy.result.takeBreak : title}</h1>
       {error && (
-        <Notice title="Please try again" tone="warning">
+        <Notice title={copy.result.pleaseTryAgain} tone="warning" live="alert">
           {error}
         </Notice>
       )}
       {drafts.error && (
         <Notice
-          title="Next activity unavailable"
+          title={copy.result.nextUnavailable}
           tone="warning"
+          live="alert"
           action={
             <Button learner onClick={drafts.reload}>
-              Try again
+              {copy.result.tryAgain}
             </Button>
           }
         >
-          Your saved result is kept. Ask teacher for help.
+          {copy.result.nextUnavailableBody}
         </Notice>
       )}
       {resting ? (
         <>
-          <p>Take your time. Continue when you are ready.</p>
+          <p>{copy.result.takeBreakBody}</p>
           <Button learner disabled={busy} onClick={() => setResting(false)}>
-            Continue
+            {copy.result.continueLabel}
           </Button>
           <Button
             learner
@@ -138,19 +152,19 @@ function SavedResultContent({
             disabled={busy || !online}
             onClick={() => void teacher()}
           >
-            Ask teacher
+            {copy.result.askTeacher}
           </Button>
         </>
       ) : (
         <>
-          <h2>{data.queued.title}</h2>
-          <p>
-            {data.derived.counts.plannedItems} questions
+          <p className="result-subtitle">
+            <strong>{data.queued.title}</strong> ·{' '}
+            {copy.result.questionCount(data.derived.counts.plannedItems)}
             {data.derived.counts.skippedItems
-              ? ` · ${data.derived.counts.skippedItems} skipped`
+              ? ` · ${copy.result.skippedCount(data.derived.counts.skippedItems)}`
               : ''}
           </p>
-          {state === 'ended_early' && <p>Your teacher will help with what comes next.</p>}
+          {state === 'ended_early' && <p>{copy.result.endedEarlyBody}</p>}
           {data.derived.rewardKind && (
             <div
               key={attemptId}
@@ -159,15 +173,12 @@ function SavedResultContent({
             >
               <Artwork
                 assetId={data.derived.rewardKind === 'STAR' ? 'reward-star' : 'reward-leaf'}
-                size={144}
+                size={112}
               />
-              <p>
-                {data.derived.rewardKind === 'STAR' ? 'Star' : 'Leaf'}{' '}
-                {confirmed ? 'confirmed' : 'saved on this device'}
-              </p>
+              <p>{copy.result.rewardText(data.derived.rewardKind, confirmed)}</p>
             </div>
           )}
-          {next && <p>Next: {next.title}</p>}
+          {next && <p className="result-next-label">{copy.result.nextLabel(next.title)}</p>}
           {next ? (
             <>
               <Button
@@ -176,42 +187,64 @@ function SavedResultContent({
                 disabled={drafts.loading || !!drafts.error}
                 onClick={() => void startNext()}
               >
-                Next activity
+                {copy.result.nextActivity}
               </Button>
-              <Button
-                learner
-                variant="secondary"
-                disabled={busy || !online}
-                onClick={() => void teacher()}
-              >
-                Ask teacher
-              </Button>
+              <div className="result-secondary-actions">
+                <Button
+                  learner
+                  variant="secondary"
+                  disabled={busy || !online}
+                  onClick={() => void teacher()}
+                >
+                  {copy.result.askTeacher}
+                </Button>
+                <Button
+                  className="result-rest"
+                  learner
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setResting(true)}
+                >
+                  <Icon name="pause" /> {copy.result.breakLabel}
+                </Button>
+              </div>
             </>
           ) : (
-            <Button
-              learner
-              pending={busy}
-              disabled={!online || drafts.loading}
-              onClick={() => void teacher()}
-            >
-              {state === 'ended_early' ? 'Ask teacher' : 'Ask teacher to finish'}
-            </Button>
+            <div className="result-secondary-actions">
+              <Button
+                learner
+                pending={busy}
+                disabled={!online || drafts.loading}
+                onClick={() => void teacher()}
+              >
+                {state === 'ended_early' ? copy.result.askTeacher : copy.result.askTeacherToFinish}
+              </Button>
+              <Button
+                className="result-rest"
+                learner
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setResting(true)}
+              >
+                <Icon name="pause" /> {copy.result.breakLabel}
+              </Button>
+            </div>
           )}
-          <Button
-            className="result-rest"
-            learner
-            variant="quiet"
-            disabled={busy}
-            onClick={() => setResting(true)}
-          >
-            <Icon name="pause" /> Break
-          </Button>
         </>
       )}
+      <div className="learner-bottom-sound">
+        <SoundToggle
+          sound={sound}
+          disabled={busy}
+          label={copy.sound.label}
+          onLabel={copy.sound.on}
+          offLabel={copy.sound.off}
+        />
+      </div>
       <p className="learning-save-status" role="status">
-        Saved on this device
+        {confirmed ? copy.result.confirmedWithService : copy.result.savedOnDevice}
       </p>
-      {!online && <p className="muted">Ask teacher needs an online sign-in.</p>}
+      {!online && <p className="muted">{copy.result.askTeacherOnlineNote}</p>}
     </>
   );
 }

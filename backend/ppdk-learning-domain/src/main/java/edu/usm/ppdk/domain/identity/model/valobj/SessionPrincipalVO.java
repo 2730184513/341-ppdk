@@ -6,7 +6,7 @@ import edu.usm.ppdk.types.common.TeacherId;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Build from the current valid session without credential hashes or CSRF material. */
+/** 仅由当前有效会话生成，不携带凭据哈希或 CSRF 材料。 */
 public record SessionPrincipalVO(UUID sessionId, SessionModeVO mode, TeacherId teacherId,
                                  ContextId contextId, Instant effectiveExpiry) {
 }

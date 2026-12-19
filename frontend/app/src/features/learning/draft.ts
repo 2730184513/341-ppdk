@@ -71,26 +71,33 @@ export function appendEvent(
   activity: Activity,
   input: EventInput,
   elapsed: number,
+  optionCount: Settings['optionCount'] = 3,
 ): Draft {
   if (draft.terminal) throw new Error('This practice is already saved.');
   const next = structuredClone(draft);
   const evidence = next.envelope.items[next.index];
   const item = activity.items[next.index];
-  if (isTerminal(replayItem(item, evidence, 3).outcome)) throw new Error('This item has ended.');
+  if (isTerminal(replayItem(item, evidence, optionCount).outcome))
+    throw new Error('This item has ended.');
   if (learningBudgetReached(draft)) throw new LearningBudgetReached();
   evidence.events.push({ ...input, seq: evidence.events.length + 1 } as DTO['EvidenceEvent']);
   evidence.activeMs += Math.max(0, Math.round(elapsed));
   next.envelope.activeMs = next.envelope.items.reduce((total, row) => total + row.activeMs, 0);
   assertWithinBudget(next);
-  replayItem(item, evidence, 3);
+  replayItem(item, evidence, optionCount);
   if (input.kind === 'ANSWER' && input.answer.type === 'SELECT_ONE')
     next.selected = input.answer.selectedChoiceId;
   return next;
 }
-export function advanceDraft(draft: Draft, activity: Activity): Draft {
+export function advanceDraft(
+  draft: Draft,
+  activity: Activity,
+  optionCount: Settings['optionCount'] = 3,
+): Draft {
   if (
     !isTerminal(
-      replayItem(activity.items[draft.index], draft.envelope.items[draft.index], 3).outcome,
+      replayItem(activity.items[draft.index], draft.envelope.items[draft.index], optionCount)
+        .outcome,
     )
   )
     throw new Error('Finish this item first.');
@@ -104,10 +111,10 @@ export function advanceDraft(draft: Draft, activity: Activity): Draft {
 }
 /** Skip is an advance command: its evidence and destination must share one save. */
 export function skipDraft(draft: Draft, activity: Activity, settings: Settings, elapsed: number) {
-  const skipped = appendEvent(draft, activity, { kind: 'SKIP' }, elapsed);
+  const skipped = appendEvent(draft, activity, { kind: 'SKIP' }, elapsed, settings.optionCount);
   return skipped.index === activity.items.length - 1
     ? freezeDraft(skipped, activity, settings, 'FINISHED')
-    : advanceDraft(skipped, activity);
+    : advanceDraft(skipped, activity, settings.optionCount);
 }
 export function freezeDraft(
   draft: Draft,

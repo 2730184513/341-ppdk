@@ -1,6 +1,6 @@
 package edu.usm.ppdk.domain.identity.adapter.port;
 
-/** Keep plaintext credentials in request memory. Return a null hash for an invalid credential shape. */
+/** 明文只在请求内存中使用；hash 对无效的凭据形状返回 null。 */
 public interface ICredentialPort {
     String generate();
     String hash(String credential);

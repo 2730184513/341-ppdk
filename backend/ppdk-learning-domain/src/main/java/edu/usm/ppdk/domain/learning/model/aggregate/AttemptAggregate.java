@@ -4,7 +4,7 @@ import edu.usm.ppdk.types.common.*;
 import edu.usm.ppdk.types.exception.BusinessException;
 import java.time.Instant;
 import java.util.*;
-/** A terminal attempt and its item outcomes and reward eligibility share one transaction. Reading it again does not revalidate the old events. */
+/** 一次终态执行及其同事务题目结果/奖励资格；重读不调用事件验证器改判旧结果。 */
 public record AttemptAggregate(TeacherId ownerTeacherId,StudentId studentId,ValidatedAttemptVO result,
                                 CanonicalEvidenceVO canonical,Instant receivedAt) {
     public AttemptAggregate {

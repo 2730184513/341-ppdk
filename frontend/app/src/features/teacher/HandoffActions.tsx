@@ -72,12 +72,12 @@ export function HandoffActions(props: Props) {
     disabled = false;
   }
   if (unknown || closeUnknown) {
-    label = 'Check handover status';
+    label = 'Check session status';
     action = closeUnknown ? () => void checkClosure() : checkStatus;
     disabled = false;
   }
   if (busy) {
-    label = { prepare: 'Preparing…', activate: 'Starting…', close: 'Checking handover…' }[phase];
+    label = { prepare: 'Preparing…', activate: 'Starting…', close: 'Checking session…' }[phase];
     disabled = true;
   }
   const blocked = busy || unknown || closeUnknown;
@@ -87,7 +87,7 @@ export function HandoffActions(props: Props) {
         <p className="handoff-ready-status" role="status">
           {ready
             ? `Ready for ${local?.bundle.student.alias} on this device.`
-            : 'Complete the device checks before handing over.'}{' '}
+            : 'Complete the device checks before starting.'}{' '}
           After starting, an adult must sign in online to return to management.
         </p>
         <div className="actions">
@@ -108,7 +108,7 @@ export function HandoffActions(props: Props) {
               )}
               {local?.info.status === 'PREPARED' && (
                 <a className="button secondary" href={`/teacher/students/${studentId}`}>
-                  Edit before handover
+                  Edit before starting
                 </a>
               )}
             </>

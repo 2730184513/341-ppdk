@@ -25,14 +25,41 @@ const size = (ext) =>
   files
     .filter((file) => file.endsWith(ext))
     .reduce((total, file) => total + gzipSync(fs.readFileSync(file)).length, 0);
+const html = fs.readFileSync('dist-live/index.html', 'utf8');
+const entryFiles = [
+  ...new Set(
+    [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((match) =>
+      path.join('dist-live', match[1].slice(1)),
+    ),
+  ),
+];
+const entryJsGzipBytes = entryFiles.reduce(
+  (total, file) => total + gzipSync(fs.readFileSync(file)).length,
+  0,
+);
+if (!fs.existsSync('dist-live/precache-manifest.json'))
+  throw Error('Live precache-manifest.json is missing.');
+const manifest = JSON.parse(fs.readFileSync('dist-live/precache-manifest.json', 'utf8'));
+const expectedAssets = files
+  .map((file) => '/' + path.relative('dist-live', file).replaceAll('\\', '/'))
+  .filter((rel) => rel.startsWith('/assets/') && (rel.endsWith('.js') || rel.endsWith('.css')))
+  .sort();
+if (
+  manifest.version !== 1 ||
+  !Array.isArray(manifest.assets) ||
+  JSON.stringify([...manifest.assets].sort()) !== JSON.stringify(expectedAssets)
+)
+  throw Error('Live precache-manifest.json does not match emitted assets.');
 const jsGzipBytes = size('.js');
 const cssGzipBytes = size('.css');
-if (jsGzipBytes > 300 * 1024 || cssGzipBytes > 50 * 1024)
+if (entryJsGzipBytes > 120 * 1024 || jsGzipBytes > 300 * 1024 || cssGzipBytes > 50 * 1024)
   throw Error('Live bundle exceeds existing gzip limits.');
 console.log(
   JSON.stringify({
     modules: graph.length,
     contentFiles: sourceContent.length,
+    precacheAssets: manifest.assets.length,
+    entryJsGzipBytes,
     jsGzipBytes,
     cssGzipBytes,
     noMockWorkerOrGraph: true,

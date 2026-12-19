@@ -1,6 +1,6 @@
 package edu.usm.ppdk.api.dto;
 
-/** For case calls within this request only. Keep this object out of responses and business logs. */
+/** 仅供请求内 Case 调用，不作为响应或业务日志序列化。 */
 public record CallerSecurityDTO(String credential, String csrfToken) {
     @Override public String toString() { return "CallerSecurityDTO[redacted]"; }
 }

@@ -39,13 +39,20 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .student-editor-avatars .choice-pill {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-12);
 }
 .student-editor-avatars .choice-pill span {
-  grid-column: 1 / -1;
   white-space: nowrap;
+}
+.student-editor-avatars .choice-pill .avatar {
+  width: 72px;
+  height: 72px;
 }
 .student-editor-pairs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -84,7 +91,7 @@
 @media (max-width: 639px) {
   .student-row {
     display: grid;
-    grid-template-columns: 24px 64px minmax(0, 1fr);
+    grid-template-columns: 48px 56px minmax(0, 1fr);
     gap: var(--space-12);
     padding: var(--space-16);
   }
@@ -93,7 +100,8 @@
   }
   .student-row > .button,
   .student-row > .badge {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
+    justify-self: stretch;
   }
   .student-editor-avatars {
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -146,8 +154,8 @@
 .student-select {
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
 }
 .batch-selection-bar {
   position: sticky;
@@ -252,9 +260,46 @@ dialog.drawer:has(.profile-editor-form) > .dialog-heading {
   .batch-selection-bar {
     bottom: 0;
   }
+}
+@media (max-width: 680px), (max-height: 520px) {
   dialog.drawer:has(.profile-editor-form) {
-    border-radius: 0;
+    width: 100vw;
     max-width: 100vw;
+    border-radius: 0;
+    overflow-y: auto;
+  }
+  dialog.drawer:has(.profile-editor-form)[open] {
+    display: block;
+  }
+  .profile-editor-form {
+    display: block;
+  }
+  .profile-editor-body {
+    overflow: visible;
+    padding: var(--space-16);
+  }
+  dialog.drawer:has(.profile-editor-form) > .dialog-heading,
+  .profile-editor-footer {
+    position: static;
+    padding: var(--space-12) var(--space-16);
+  }
+}
+@media (max-height: 520px) {
+  .preview-toolbar {
+    padding: var(--space-8) var(--space-12);
+    margin-bottom: var(--space-8);
+    gap: var(--space-8);
+  }
+  .preview-toolbar p.muted {
+    display: none;
+  }
+  .preview-navigation {
+    gap: var(--space-8);
+  }
+  .preview-navigation .button {
+    min-height: 40px;
+    padding: 6px var(--space-8);
+    font-size: 0.875rem;
   }
 }
 
@@ -279,15 +324,13 @@ dialog.drawer:has(.profile-editor-form) > .dialog-heading {
 @media (max-width: 639px) {
   .preview-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
   .preview-navigation {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: end;
     gap: var(--space-8);
-    order: 2;
   }
   .preview-navigation .button {
     padding-inline: var(--space-8);
@@ -302,10 +345,6 @@ dialog.drawer:has(.profile-editor-form) > .dialog-heading {
   }
   .handoff-task-actions > .handoff-primary {
     width: 100%;
-    order: 1;
-  }
-  .handoff-task-actions > .actions {
-    order: 2;
   }
 }
 .activity-card h2 {

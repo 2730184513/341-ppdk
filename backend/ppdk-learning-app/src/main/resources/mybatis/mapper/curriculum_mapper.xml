@@ -9,6 +9,10 @@
     <select id="listActivities" resultType="edu.usm.ppdk.infrastructure.dao.po.ActivityVersionPO">
         SELECT <include refid="activityColumns"/> FROM activity_version ORDER BY activity_id, version
     </select>
+    <select id="listActivitySummaries" resultType="edu.usm.ppdk.infrastructure.dao.po.ActivitySummaryPO">
+        SELECT activity_id, version, type, schema_version, locale, title, item_count, digest
+        FROM activity_version ORDER BY activity_id, version
+    </select>
     <insert id="insertActivity">
         INSERT INTO activity_version(activity_id, version, type, schema_version, locale, title, item_count, definition_json, digest, created_at)
         VALUES (#{activityId}, #{version}, #{type}, #{schemaVersion}, #{locale}, #{title}, #{itemCount},

@@ -37,27 +37,35 @@ export async function beginAdultHelp(local: LocalContext) {
 export async function settleContextDrafts(
   local: LocalContext,
   current: () => boolean = () => true,
+  lockOwner?: symbol,
 ) {
   assertCurrent(current);
-  await acquireLearningLock(local.info.contextId);
-  for (const draft of await contextDrafts(local)) {
-    assertCurrent(current);
-    if (draft.terminal) continue;
-    const activity = local.bundle.activities.find(
-      (entry) =>
-        entry.id === draft.envelope.activityId && entry.version === draft.envelope.activityVersion,
-    );
-    if (!activity)
-      throw new Error('Saved activity is unavailable. Keep this browser data for an adult.');
-    const complete = activity.items.every((item, index) =>
-      isTerminal(
-        replayItem(item, draft.envelope.items[index], local.bundle.settings.optionCount).outcome,
-      ),
-    );
-    await saveDraft(
-      freezeDraft(draft, activity, local.bundle.settings, complete ? 'FINISHED' : 'STOPPED'),
-      local,
-    );
+  const owner = lockOwner ?? Symbol('settle-drafts');
+  const acquired = await acquireLearningLock(local.info.contextId, owner, { borrow: true });
+  try {
+    for (const draft of await contextDrafts(local)) {
+      assertCurrent(current);
+      if (draft.terminal) continue;
+      const activity = local.bundle.activities.find(
+        (entry) =>
+          entry.id === draft.envelope.activityId &&
+          entry.version === draft.envelope.activityVersion,
+      );
+      if (!activity)
+        throw new Error('Saved activity is unavailable. Keep this browser data for an adult.');
+      const complete = activity.items.every((item, index) =>
+        isTerminal(
+          replayItem(item, draft.envelope.items[index], local.bundle.settings.optionCount).outcome,
+        ),
+      );
+      await saveDraft(
+        freezeDraft(draft, activity, local.bundle.settings, complete ? 'FINISHED' : 'STOPPED'),
+        local,
+        { allowSettling: true },
+      );
+    }
+  } finally {
+    if (!lockOwner && acquired) releaseLearningLock(owner);
   }
 }
 
@@ -84,11 +92,13 @@ export async function reconcileClosedContext(
   }
   const closed = { ...local, info, ready: false, closeUnknown: false };
   assertCurrent(current);
-  await writeLocal([
+  const currentAdult = await readLocal<string | null>(adultContextKey);
+  const entries: { key: string; value: unknown }[] = [
     { key: 'context:' + info.contextId, value: closed },
-    { key: adultContextKey, value: null },
     { key: 'offline-session', value: null },
-  ]);
+  ];
+  if (currentAdult === info.contextId) entries.push({ key: adultContextKey, value: null });
+  await writeLocal(entries);
   releaseLearningLock();
   return closed;
 }
@@ -98,21 +108,27 @@ export async function closeLearningContext(
   current: () => boolean = () => true,
 ): Promise<LocalContext> {
   stopAudio();
-  await settleContextDrafts(local, current);
-  assertCurrent(current);
-  const principal = await api.session();
-  assertCurrent(current);
-  if (principal.mode !== 'TEACHER' || principal.teacherId !== local.info.ownerTeacherId)
-    throw new Error('The original teacher must verify this session online before ending it.');
-  const info = await api.context(local.info.contextId);
-  assertCurrent(current);
-  assertContextIdentity(local, info);
-  if (info.status === 'CLOSED') return reconcileClosedContext(local, info, current);
-  await saveLocal('context:' + info.contextId, { ...local, info, closeUnknown: true });
-  assertCurrent(current);
-  const closed = await api.close(info.contextId);
-  assertCurrent(current);
-  return reconcileClosedContext(local, closed, current);
+  const lockOwner = Symbol('close-learning-context');
+  const acquired = await acquireLearningLock(local.info.contextId, lockOwner, { borrow: true });
+  try {
+    await settleContextDrafts(local, current, lockOwner);
+    assertCurrent(current);
+    const principal = await api.session();
+    assertCurrent(current);
+    if (principal.mode !== 'TEACHER' || principal.teacherId !== local.info.ownerTeacherId)
+      throw new Error('The original teacher must verify this session online before ending it.');
+    const info = await api.context(local.info.contextId);
+    assertCurrent(current);
+    assertContextIdentity(local, info);
+    if (info.status === 'CLOSED') return await reconcileClosedContext(local, info, current);
+    await saveLocal('context:' + info.contextId, { ...local, info, closeUnknown: true });
+    assertCurrent(current);
+    const closed = await api.close(info.contextId);
+    assertCurrent(current);
+    return await reconcileClosedContext(local, closed, current);
+  } finally {
+    if (acquired) releaseLearningLock(lockOwner);
+  }
 }
 
 function assertCurrent(current: () => boolean) {

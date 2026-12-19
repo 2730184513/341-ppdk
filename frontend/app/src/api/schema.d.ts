@@ -392,7 +392,7 @@ export interface paths {
         put?: never;
         /**
          * Authenticate the original teacher of the current learner Context
-         * @description Current LEARNER and CSRF required. Authenticate credentials and verify the exact ACTIVE Context original owner before any revocation. Invalid credentials return 401 INVALID_CREDENTIALS; another valid teacher or mismatched Context returns 404 RESOURCE_NOT_FOUND with learner unchanged. On success atomically revoke only current browser principal, set a fresh TEACHER session cookie and CSRF, return SessionView. No Context or attempt data changes; other browsers are unaffected. Refresh GET /auth/csrf before the next mutation. Retrying after success with the old credential is not idempotent.
+         * @description Current LEARNER and CSRF required. Verify the exact bound ACTIVE Context first (missing or mismatched Context returns 404 RESOURCE_NOT_FOUND), then authenticate credentials and verify the original Context owner before any revocation. Invalid credentials and valid credentials of another teacher both return generic 401 INVALID_CREDENTIALS with learner unchanged to eliminate cross-teacher credential oracle (see docs/adr/ADR-0001-stage4-remediation-decisions.md). On success atomically revoke only current browser principal, set a fresh TEACHER session cookie and CSRF, return SessionView. No Context or attempt data changes; other browsers are unaffected. Refresh GET /auth/csrf before the next mutation. Retrying after success with the old credential is not idempotent.
          */
         post: operations["createContextTeacherSession"];
         delete?: never;
@@ -631,7 +631,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 alias: string;
-                avatarKey: string;
+                /** @enum {string} */
+                avatarKey: "AVATAR_1" | "AVATAR_2";
                 /** Format: uuid */
                 ownerTeacherId: string;
             };
@@ -2544,7 +2545,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Rate limited */
+            /** @description Rate limited; burst allowance >= 50 requests/min (default 120/min) so a 50-item offline queue flush does not self-throttle */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2798,7 +2799,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Authentication required, invalid credentials, or credentials do not belong to the original Context teacher */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2816,7 +2817,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Not found or not owned */
+            /** @description Context not found or does not match the bound learner session */
             404: {
                 headers: {
                     [name: string]: unknown;

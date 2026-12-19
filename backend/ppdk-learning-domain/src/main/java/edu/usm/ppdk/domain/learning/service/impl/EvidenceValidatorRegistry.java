@@ -2,7 +2,7 @@ package edu.usm.ppdk.domain.learning.service.impl;
 import edu.usm.ppdk.domain.learning.service.IItemEvidenceValidator;
 import edu.usm.ppdk.domain.learning.model.valobj.*;
 import java.util.*;
-/** Select the exact evidence engine version. Register new engines without changing shared count or reward derivation. */
+/** 精确版本选择，不按未知版本回退；新增引擎只注册实现，不修改通用Counts/奖励派生。 */
 public final class EvidenceValidatorRegistry {
     private final Map<EvidenceFormatVO,IItemEvidenceValidator> validators;
     public EvidenceValidatorRegistry(List<IItemEvidenceValidator> values) {

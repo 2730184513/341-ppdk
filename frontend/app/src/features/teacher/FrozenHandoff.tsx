@@ -19,11 +19,11 @@ export function FrozenHandoff({
         {local.bundle.activities.map((activity, index) => (
           <ActivityRow key={activity.id} activity={activity} index={index}>
             {locked ? (
-              <Button variant="secondary" disabled>
+              <Button variant="secondary" disabled aria-label={`Preview ${activity.title}`}>
                 Preview
               </Button>
             ) : (
-              <Popover label="Preview" surfaceId="S-06">
+              <Popover label="Preview" ariaLabel={`Preview ${activity.title}`} surfaceId="S-06">
                 <QuickActivityPreview
                   activity={activity}
                   optionCount={local.bundle.settings.optionCount}
@@ -34,7 +34,7 @@ export function FrozenHandoff({
           </ActivityRow>
         ))}
       </Panel>
-      <Panel title="This handover">
+      <Panel title="This learning session">
         <SettingsSummary settings={local.bundle.settings} variant="compact" />
         <div className="actions">
           {locked ? (
@@ -43,11 +43,11 @@ export function FrozenHandoff({
             </Button>
           ) : (
             <Popover label="Review settings" surfaceId="S-08">
-              <h3>This handover</h3>
+              <h3>This learning session</h3>
               <SettingsSummary settings={local.bundle.settings} variant="compact" />
-              <p>These settings are frozen. Changes apply to the next handover.</p>
+              <p>These settings are frozen. Changes apply to the next session.</p>
               <a className="button secondary" href={`/teacher/students/${studentId}`}>
-                Edit before handover
+                Edit before starting
               </a>
             </Popover>
           )}

@@ -1,6 +1,6 @@
 package edu.usm.ppdk.domain.learning.model.valobj;
 import java.util.List;
-/** Help exposure may overlap with skips or interruptions. Tally outcome categories and first-attempt denominators separately. */
+/** 帮助披露事实允许与跳过/中断交叠；分类分区与首答分母分别累计。 */
 public record CountsVO(long plannedItems,long firstSubmitted,long firstCorrectUnassisted,long resolvedItems,long hintedItems,
                        long demonstratedItems,long skippedItems,long unattemptedItems,long unfinishedItems,long replayCount) {
     public CountsVO {

@@ -30,6 +30,14 @@
         VALUES(CAST(#{attemptId} AS uuid),#{itemId},#{position},#{visited},#{outcome},#{firstSubmitted},#{firstCorrectUnassisted},#{hinted},#{demonstrated},#{replayCount},#{activeMs},
             #{evidenceJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER})
     </insert>
+    <insert id="insertItems">
+        INSERT INTO item_result(attempt_id,item_id,position,visited,outcome,first_submitted,first_correct_unassisted,hinted,demonstrated,replay_count,active_ms,evidence_json)
+        VALUES
+        <foreach collection="items" item="item" separator=",">
+            (CAST(#{item.attemptId} AS uuid),#{item.itemId},#{item.position},#{item.visited},#{item.outcome},#{item.firstSubmitted},#{item.firstCorrectUnassisted},#{item.hinted},#{item.demonstrated},#{item.replayCount},#{item.activeMs},
+             #{item.evidenceJson,typeHandler=edu.usm.ppdk.infrastructure.dao.JsonObjectTypeHandler,jdbcType=OTHER})
+        </foreach>
+    </insert>
     <insert id="insertReward">
         INSERT INTO reward_grant(attempt_id,kind,granted_at) VALUES(CAST(#{id} AS uuid),#{kind},#{grantedAt})
     </insert>

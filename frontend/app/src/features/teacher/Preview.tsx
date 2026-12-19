@@ -5,8 +5,9 @@ import { api } from '../../api/client';
 import { useQuery } from '../../api/useQuery';
 import type { DTO } from '../../api/types';
 import { Button } from '../../components/Button';
-import { Notice } from '../../components/ui';
+import { Icon, Notice } from '../../components/ui';
 import { playAudio, stopAudio } from '../../media/audio';
+import { registerContentResources } from '../../media/content-cache';
 import { isTerminal, replayItem } from '../learning/evidence';
 import { LearningStage, LearningSupports } from '../learning/LearningStage';
 export function Preview({
@@ -40,14 +41,36 @@ export function Preview({
     };
   }, []);
   const activity = result.data;
+  useEffect(() => {
+    if (activity) registerContentResources(activity.resources);
+  }, [activity]);
   const item = activity?.items[index];
   const outcome = item
     ? replayItem(item, { itemId: item.id, visited: true, activeMs: 0, events }, 3)
     : undefined;
   const terminal = outcome ? isTerminal(outcome.outcome) : false;
   state.current = { index, terminal, paused };
-  let feedback = events.some((e) => e.kind === 'ANSWER') ? 'Try again' : '';
-  if (terminal) feedback = outcome?.outcome === 'skipped' ? 'Question skipped' : 'Well done!';
+  useEffect(() => {
+    if (!activity || finished) return;
+    document
+      .querySelector<HTMLElement>(paused ? '.centered-task h1' : '.learner-instruction')
+      ?.focus();
+  }, [activity, index, paused, finished]);
+  useEffect(() => {
+    if (paused || finished) return;
+    if (terminal) {
+      document.querySelector<HTMLElement>('.learning-advance button')?.focus();
+    } else if (outcome?.demonstrated) {
+      document.querySelector<HTMLElement>('button[data-example-done]')?.focus();
+    }
+  }, [terminal, outcome?.demonstrated, paused, finished]);
+  const answerCount = events.filter((e) => e.kind === 'ANSWER').length;
+  let feedback = answerCount > 0 ? 'Try again' : '';
+  if (terminal) {
+    if (outcome?.outcome === 'skipped') feedback = 'Question skipped';
+    else if (outcome?.demonstrated) feedback = 'Help showed the order';
+    else feedback = "That's right";
+  }
   function add(
     event: Omit<DTO['SupportEvent'], 'seq'> | { kind: 'ANSWER'; answer: DTO['Answer'] },
   ) {
@@ -69,8 +92,12 @@ export function Preview({
     setError('');
     setFinished(false);
   }
-  async function replay() {
-    if (!item || !sound || replaying.current || terminal || paused) return;
+  async function replay(allowEnable = false) {
+    if (!item || replaying.current || terminal || paused) return;
+    if (!sound) {
+      if (!allowEnable) return;
+      setSound(true);
+    }
     const startedIndex = index;
     replaying.current = true;
     try {
@@ -91,8 +118,8 @@ export function Preview({
     }
   }
   return (
-    <PageFrame className="learner-main">
-      <div className="preview-toolbar" aria-label="Teacher preview controls">
+    <PageFrame className={`learner-main ${item?.type === 'ORDER_STEPS' ? 'ordering-attempt' : ''}`}>
+      <div className="preview-toolbar" role="toolbar" aria-label="Teacher preview controls">
         <div>
           <strong>Teacher preview</strong>
           <p className="muted">No learner records or rewards saved</p>
@@ -146,47 +173,41 @@ export function Preview({
       </div>
       {result.loading && <p role="status">Loading preview…</p>}
       {result.error && (
-        <Notice
-          title="Preview unavailable"
-          tone="danger"
-          action={<Button onClick={result.reload}>Retry</Button>}
-        >
-          <ErrorDetails error={result.error} />
-        </Notice>
+        <section className="centered-task">
+          <h1>Preview unavailable</h1>
+          <Notice
+            title="Preview unavailable"
+            tone="danger"
+            action={<Button onClick={result.reload}>Retry</Button>}
+          >
+            <ErrorDetails error={result.error} />
+          </Notice>
+        </section>
       )}
       {activity && item && !finished && (
         <>
           <div className="learner-top">
             <div>
-              <h2>{activity.title}</h2>
+              <p className="learner-activity-title">{activity.title}</p>
               <p className="muted">
                 Question {index + 1} of {activity.itemCount} · Version {activity.version}
               </p>
             </div>
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={sound}
-                onChange={(e) => {
-                  setSound(e.target.checked);
-                  if (!e.target.checked) stopAudio();
-                }}
-              />
-              Sound: {sound ? 'On' : 'Off'}
-            </label>
           </div>
           {paused ? (
             <div className="centered-task">
-              <h1>Preview paused</h1>
+              <h1 tabIndex={-1}>Preview paused</h1>
               <p>Preview only. No records saved.</p>
               <Button learner onClick={() => setPaused(false)}>
                 Continue preview
               </Button>
             </div>
           ) : (
-            <>
+            <div lang={activity.locale === 'ms' ? 'ms' : undefined}>
               <LearningStage
                 item={item}
+                itemIndex={index}
+                displaySeed={`preview:${activity.id}:${activity.version}`}
                 optionCount={3}
                 selected={selected}
                 order={order}
@@ -194,6 +215,7 @@ export function Preview({
                 demonstrated={outcome!.demonstrated}
                 terminal={terminal}
                 feedback={feedback}
+                feedbackSeq={answerCount}
                 onChoose={(id) => {
                   if (item.type === 'SELECT_ONE') {
                     setSelected(id);
@@ -206,34 +228,8 @@ export function Preview({
                 }
                 onExampleDone={() => add({ kind: 'DEMO_COMPLETED' })}
               />
-              <LearningSupports
-                sound={sound}
-                helpUsed={outcome!.hinted || outcome!.demonstrated}
-                disabled={terminal}
-                breakDisabled={false}
-                onReplay={() => void replay()}
-                onHelp={() =>
-                  add({ kind: item.type === 'SELECT_ONE' ? 'HINT_REVEALED' : 'DEMO_REVEALED' })
-                }
-                onBreak={() => {
-                  stopAudio();
-                  setPaused(true);
-                }}
-              />
-              <Button
-                learner
-                variant="quiet"
-                disabled={terminal}
-                onClick={() => {
-                  add({ kind: 'SKIP' });
-                  if (index + 1 < activity.itemCount) reset(index + 1);
-                  else setFinished(true);
-                }}
-              >
-                Skip this question
-              </Button>
               {terminal && (
-                <div className="actions between">
+                <div className="learning-advance">
                   <Button
                     learner
                     onClick={() => {
@@ -248,10 +244,54 @@ export function Preview({
                   </Button>
                 </div>
               )}
-            </>
+              <div className="learning-skip">
+                <Button
+                  learner
+                  variant="quiet"
+                  disabled={terminal}
+                  onClick={() => {
+                    add({ kind: 'SKIP' });
+                    if (index + 1 < activity.itemCount) reset(index + 1);
+                    else setFinished(true);
+                  }}
+                >
+                  <Icon name="skip" /> Skip this question
+                </Button>
+              </div>
+              <LearningSupports
+                sound={sound}
+                helpUsed={outcome!.hinted || outcome!.demonstrated}
+                disabled={terminal}
+                breakDisabled={false}
+                onReplay={() => void replay(false)}
+                onEnableAndReplay={() => void replay(true)}
+                onHelp={() =>
+                  add({ kind: item.type === 'SELECT_ONE' ? 'HINT_REVEALED' : 'DEMO_REVEALED' })
+                }
+                onBreak={() => {
+                  stopAudio();
+                  setPaused(true);
+                }}
+              />
+              <div className="learner-bottom-sound">
+                <label className="sound-toggle">
+                  <Icon name={sound ? 'sound' : 'sound-off'} size={28} />
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={sound}
+                    onChange={(e) => {
+                      setSound(e.target.checked);
+                      if (!e.target.checked) stopAudio();
+                    }}
+                  />
+                  Sound: {sound ? 'On' : 'Off'}
+                </label>
+              </div>
+            </div>
           )}
           {error && (
-            <Notice title="Sound unavailable" tone="warning">
+            <Notice title="Sound unavailable" tone="warning" live="alert">
               {error}
             </Notice>
           )}

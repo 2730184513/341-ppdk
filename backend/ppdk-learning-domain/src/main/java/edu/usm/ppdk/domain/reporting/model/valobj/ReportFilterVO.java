@@ -3,7 +3,7 @@ import edu.usm.ppdk.types.exception.BusinessException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/** Preserve the original report filter precision. Round bounds up to the equivalent millisecond when querying millisecond-granularity records. */
+/** 报告边界保留原精度；查询毫秒事实时使用等价的向上毫秒边界。 */
 public record ReportFilterVO(Instant from,Instant to,String activityId) {
     private static final Instant MIN=Instant.parse("0000-01-01T00:00:00Z"),MAX=Instant.parse("9999-12-31T23:59:59.999999999Z");
     public ReportFilterVO {

@@ -2,7 +2,7 @@
   "revision": "frontend-repair-r1",
   "status": "implemented_awaiting_acceptance",
   "direction": "C - Warm storybook / Sand and terracotta",
-  "owner": "docs/frontend/system-design.md#ds-02-color-and-semantics",
+  "owner": "docs/frontend/system-design.md#ds-02-色彩与语义",
   "primitive": {
     "white": "#FFFFFF",
     "sand50": "#FBF3E7",

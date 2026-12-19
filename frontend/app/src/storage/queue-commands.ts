@@ -1,17 +1,21 @@
 import { realmName } from './realm';
 import { assertApiTransportReady } from '../api/transport';
-import { api, ApiError } from '../api/client';
+import { api, ApiError, currentSessionEpoch, isSessionTransitioning } from '../api/client';
 import type { Session } from '../api/types';
 import { ownedQueue, readLocal, saveLocal, type LocalContext, type QueueEntry } from './database';
 
 export async function syncQueue(session: Session) {
   if (!navigator.onLine || session.mode === 'ANONYMOUS') return;
+  if ('expiresAt' in session && Date.parse(session.expiresAt) <= Date.now()) return;
+  if (isSessionTransitioning()) return;
   assertApiTransportReady();
+  const startEpoch = currentSessionEpoch();
   await navigator.locks.request(
     realmName('ppdk.sync-device'),
     { ifAvailable: true },
     async (lock) => {
       if (!lock) return;
+      if (isSessionTransitioning() || currentSessionEpoch() !== startEpoch) return;
       let rows: QueueEntry[];
       if (session.mode === 'TEACHER') rows = await ownedQueue(session.teacherId);
       else {
@@ -21,7 +25,7 @@ export async function syncQueue(session: Session) {
           (row) => row.envelope.contextId === session.contextId,
         );
       }
-      await drainQueue(rows);
+      await drainQueue(rows, startEpoch);
     },
   );
 }
@@ -39,6 +43,7 @@ export async function retryOwnedQueue({
   if (!navigator.onLine) throw new Error('Reconnect before retrying sync.');
   assertApiTransportReady();
   await navigator.locks.request(realmName('ppdk.sync-device'), async () => {
+    const startEpoch = currentSessionEpoch();
     const session = await api.session();
     if (session.mode !== 'TEACHER' || session.teacherId !== ownerTeacherId)
       throw new Error('The original teacher must sign in online.');
@@ -58,12 +63,13 @@ export async function retryOwnedQueue({
         });
       }
     }
-    await drainQueue(select(await ownedQueue(ownerTeacherId)));
+    await drainQueue(select(await ownedQueue(ownerTeacherId)), startEpoch);
   });
 }
 
-async function drainQueue(rows: QueueEntry[]) {
+async function drainQueue(rows: QueueEntry[], startEpoch: number) {
   for (const row of rows) {
+    if (isSessionTransitioning() || currentSessionEpoch() !== startEpoch) break;
     if (['synced', 'conflict', 'invalid'].includes(row.state) || row.retryAt > Date.now()) continue;
     if (row.state === 'needs_auth') continue;
     const key = 'queue:' + row.envelope.attemptId;
@@ -79,6 +85,11 @@ async function drainQueue(rows: QueueEntry[]) {
         throw new Error('Receipt does not match the saved practice.');
       await saveLocal(key, { ...row, state: 'synced', receipt, error: undefined, retryAt: 0 });
     } catch (error) {
+      if (isSessionTransitioning() || currentSessionEpoch() !== startEpoch) {
+        // Session transitioned while this request was in flight; keep record retryable without poisoning state.
+        await saveLocal(key, { ...row, state: 'pending' });
+        break;
+      }
       const state = await recordSendFailure(row, error);
       if (state === 'pending' || state === 'needs_auth') break;
     }
@@ -92,10 +103,14 @@ async function recordSendFailure(row: QueueEntry, error: unknown): Promise<Queue
   if (error instanceof ApiError) {
     if ([401, 403].includes(error.status)) state = 'needs_auth';
     if (error.status === 409) state = 'conflict';
-    if (error.status === 422) state = 'invalid';
+    if ([400, 404, 413, 422].includes(error.status)) state = 'invalid';
   }
-  const backoff =
+  const baseBackoff =
     Math.min(16000, 1000 * 2 ** Math.min(4, row.retries)) + Math.floor(Math.random() * 200);
+  const backoff =
+    error instanceof ApiError && error.status === 429 && error.retryAfterMs !== undefined
+      ? Math.max(baseBackoff, error.retryAfterMs)
+      : baseBackoff;
   await saveLocal('queue:' + row.envelope.attemptId, {
     ...row,
     state,

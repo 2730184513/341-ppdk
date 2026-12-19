@@ -27,7 +27,7 @@ export function PreparedHandoffStatus({
               <Checklist checks={checks} />
               {checkFailure && (
                 <div className="section-gap">
-                  <Notice title="Not ready yet" tone="warning">
+                  <Notice title="Not ready yet" tone="warning" live="alert">
                     {checks.find((check) => check.state === 'failed')?.label ?? 'Device'} check did
                     not complete. Check this browser’s storage and connection, then choose Retry
                     checks. Existing saved work is kept.
@@ -48,7 +48,7 @@ export function PreparedHandoffStatus({
               <p>
                 {sound.checked
                   ? 'Playback enabled by your action.'
-                  : 'Enable playback before handing over.'}
+                  : 'Enable playback before starting.'}
               </p>
             </div>
           )}

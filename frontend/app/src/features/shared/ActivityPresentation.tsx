@@ -2,6 +2,14 @@ import type { ReactNode } from 'react';
 import type { Activity, DTO } from '../../api/types';
 import { Icon } from '../../components/Icon';
 
+export function localeBadge(locale?: string): 'EN' | 'BM' {
+  return locale === 'ms' ? 'BM' : 'EN';
+}
+
+export function localeLabel(locale?: string): string {
+  return locale === 'ms' ? 'Bahasa Melayu' : 'English';
+}
+
 export function ActivityThumbnail({
   activity,
   variant = 'compact',
@@ -30,14 +38,21 @@ export function ActivityRow({
   children?: ReactNode;
   index?: number;
 }) {
+  const badge = localeBadge(activity.locale);
+  const language = localeLabel(activity.locale);
   return (
     <div className="activity-row">
       {index !== undefined && <span className="step-number">{index + 1}</span>}
       <ActivityThumbnail activity={activity} />
       <div className="grow">
-        <h3>{activity.title}</h3>
+        <div className="activity-row-heading">
+          <h3>{activity.title}</h3>
+          <span className="badge locale-badge" aria-label={`Language: ${language}`}>
+            {badge}
+          </span>
+        </div>
         <p className="muted">
-          Version {activity.version} · {activity.itemCount} items ·{' '}
+          Version {activity.version} · {activity.itemCount} items · {language} ·{' '}
           {activity.type === 'ORDER_STEPS' ? 'Put in order' : 'Choose a picture'}
         </p>
       </div>

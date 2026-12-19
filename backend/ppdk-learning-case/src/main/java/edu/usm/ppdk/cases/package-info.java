@@ -1,20 +1,6 @@
 /**
- * Group use-case interfaces and implementations by business domain. Use API contracts to coordinate domain services.
- * Name use-case interfaces IXxxCase and implementations XxxCaseImpl.
- * Depend on API contracts, domain interfaces, and shared types. Implementations may use the declared Spring Context and Tx dependencies.
- * Use this parent package for organization. Place concrete use cases in business packages and add workflow nodes or factories as needed.
- * Examples are illustrative. Implement the collaborators and put each public type in its own file.
+ * PPDK Learning 应用用例（Case）编排层。
+ * 负责事务边界（{@code CaseTransactions}）、会话/归属授权核验、跨上下文协作以及 API DTO 视图映射；
+ * 子包按身份（{@code identity}）、课程（{@code curriculum}）、学习执行（{@code learning}）与报告（{@code reporting}）组织。
  */
 package edu.usm.ppdk.cases;
-
-/* BEGIN PACKAGE EXAMPLE
-// This commented example is excluded from compilation and provides no runtime behavior or integration.
-// Interface location: cases.xxx.IOrderCase.
-import edu.usm.ppdk.api.dto.OrderQueryRequestDTO;
-import edu.usm.ppdk.api.dto.OrderResponseDTO;
-import edu.usm.ppdk.api.response.Response;
-
-public interface IOrderCase {
-    Response<OrderResponseDTO> query(OrderQueryRequestDTO request);
-}
-END PACKAGE EXAMPLE */

@@ -25,7 +25,11 @@ export function SoundCheckDialog({ sound }: { sound: ReturnType<typeof useSoundC
                 'Sound could not play. Retry, or save sound off in the profile and prepare again.'}
             </div>
             <div className="sound-check-actions">
-              <Button pending={sound.status === 'pending'} onClick={() => void sound.play()}>
+              <Button
+                data-safe
+                pending={sound.status === 'pending'}
+                onClick={() => void sound.play()}
+              >
                 Play test
               </Button>
               <Button variant="secondary" onClick={sound.close}>

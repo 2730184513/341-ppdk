@@ -15,6 +15,35 @@
   font-size: 0.875rem;
   margin-top: 6px;
 }
+.activity-row-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.activity-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.locale-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+.locale-filter .button[aria-pressed='true'] {
+  background: var(--secondary);
+  border-color: var(--primary);
+  color: var(--text);
+}
+.locale-badge {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
 .activity-thumbnail {
   width: 64px;
   height: 64px;

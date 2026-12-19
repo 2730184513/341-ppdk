@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Current database session state. The calling transaction owns atomic row rotation and session mode persistence. */
+/** 当前数据库会话状态；调用方事务负责轮换旧行/新行及模式持久化的原子性。 */
 public record BrowserSessionAggregate(UUID id, String credentialHash, SessionModeVO mode,
                                        TeacherId teacherId, ContextId contextId, String csrfSecret,
                                        Instant createdAt, Instant lastSeenAt, Instant expiresAt, Instant revokedAt) {
@@ -63,7 +63,7 @@ public record BrowserSessionAggregate(UUID id, String credentialHash, SessionMod
         return new SessionPrincipalVO(id, mode, teacherId, contextId, effectiveExpiry());
     }
 
-    /** Call only after object-level authorization succeeds. The initial filter must not update this state. */
+    /** 只有对象授权成功后才调用；不能由过滤器预先更新。 */
     public BrowserSessionAggregate touch(Instant now) {
         requireCurrent(now);
         return new BrowserSessionAggregate(id, credentialHash, mode, teacherId, contextId, csrfSecret,

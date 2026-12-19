@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-/** Validate the evidence itself without querying the context, repository, wall clock, or protocol objects. */
+/** 证据自身完整性约束，不查询Context、仓储、挂钟或协议对象。 */
 public final class EvidenceRules {
     public static final long MAX_ACTIVE_MS=86_400_000L;
     private EvidenceRules() { }

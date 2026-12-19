@@ -6,17 +6,23 @@ export function Notice({
   children,
   tone = 'info',
   action,
+  live,
+  id,
 }: {
   title: string;
   children?: ReactNode;
   tone?: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
   action?: ReactNode;
+  live?: 'alert' | 'status' | 'none';
+  id?: string;
 }) {
   let artwork = 'info';
   if (tone === 'success') artwork = 'check';
   if (tone === 'warning' || tone === 'danger') artwork = 'warning';
+  const defaultRole = tone === 'danger' ? 'alert' : undefined;
+  const role = live === 'none' ? undefined : (live ?? defaultRole);
   return (
-    <div className={`notice ${tone}`} role={tone === 'danger' ? 'alert' : undefined}>
+    <div id={id} className={`notice ${tone}`} role={role}>
       <span className="notice-icon">
         <Icon name={artwork} />
       </span>

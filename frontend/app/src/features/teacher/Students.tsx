@@ -1,5 +1,5 @@
 import { ErrorDetails } from '../../components/ErrorDetails';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api/client';
 import type { DTO, Student } from '../../api/types';
 import { useQuery } from '../../api/useQuery';
@@ -20,6 +20,12 @@ export function Students() {
   const [adding, setAdding] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [recipients, setRecipients] = useState<Student[]>();
+  const switchedView = useRef(false);
+  useEffect(() => {
+    if (!switchedView.current) return;
+    switchedView.current = false;
+    document.querySelector<HTMLElement>('main h1')?.focus();
+  }, [recipients]);
   const result = useQuery(`students:${page}:${pageSize}:${includeArchived}`, () =>
     api.students({ page, pageSize, includeArchived }),
   );
@@ -42,6 +48,7 @@ export function Students() {
       <BatchActivities
         students={recipients}
         onClose={() => {
+          switchedView.current = true;
           setRecipients(undefined);
           setSelected([]);
         }}
@@ -157,13 +164,20 @@ export function Students() {
           </>
         )}
         {selectedStudents.length > 0 && (
-          <div className="batch-selection-bar" aria-label="Selected students">
+          <div className="batch-selection-bar" role="region" aria-label="Selected students">
             <p role="status">
               {selectedStudents.length} {selectedStudents.length === 1 ? 'student' : 'students'}{' '}
               selected on this page
             </p>
             <div className="actions">
-              <Button onClick={() => setRecipients(selectedStudents)}>Set activities</Button>
+              <Button
+                onClick={() => {
+                  switchedView.current = true;
+                  setRecipients(selectedStudents);
+                }}
+              >
+                Set activities
+              </Button>
               <Button variant="quiet" onClick={() => setSelected([])}>
                 Clear selection
               </Button>
@@ -225,8 +239,9 @@ function BatchActivities({ students, onClose }: { students: Student[]; onClose: 
   const [leaving, setLeaving] = useState(false);
   const destination = useRef<NavigationIntent | undefined>(undefined);
   const allowNavigation = useRef(false);
+  const targets = recipients.filter((row) => row.status !== 'updated' && row.status !== 'kept');
   useNavigationGuard(
-    () => !allowNavigation.current && (busy || entries.length > 0),
+    () => !allowNavigation.current && (busy || (entries.length > 0 && targets.length > 0)),
     (intent) => {
       if (!busy) {
         destination.current = intent;
@@ -241,7 +256,6 @@ function BatchActivities({ students, onClose }: { students: Student[]; onClose: 
       ),
     );
   }
-  const targets = recipients.filter((row) => row.status !== 'updated' && row.status !== 'kept');
   const eligible = targets.filter((row) => row.plan && row.reviewed);
   const updated = recipients.filter((row) => row.status === 'updated').length;
   async function apply() {

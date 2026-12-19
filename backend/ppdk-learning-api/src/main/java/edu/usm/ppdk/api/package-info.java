@@ -1,19 +1,5 @@
 /**
- * The public contract contains interface definitions and data structures.
- * Use IOrderQueryService as the public interface name in this example.
- * Depend only on API data contracts, shared types, and the JDK. Do not depend on Case or Domain.
- * Declare the public capabilities here. Trigger implements the interface and calls the appropriate use case.
- * Examples are illustrative. Implement the collaborators and put each public type in its own file.
+ * PPDK Learning 对外 API 契约模块根包。
+ * 仅声明跨 Trigger 与 Case 共享的纯 Java DTO 契约，不依赖 Spring 或基础设施实现。
  */
 package edu.usm.ppdk.api;
-
-/* BEGIN PACKAGE EXAMPLE
-// This commented example is excluded from compilation and provides no runtime behavior or integration.
-import edu.usm.ppdk.api.dto.OrderQueryRequestDTO;
-import edu.usm.ppdk.api.dto.OrderResponseDTO;
-import edu.usm.ppdk.api.response.Response;
-
-public interface IOrderQueryService {
-    Response<OrderResponseDTO> query(OrderQueryRequestDTO request);
-}
-END PACKAGE EXAMPLE */

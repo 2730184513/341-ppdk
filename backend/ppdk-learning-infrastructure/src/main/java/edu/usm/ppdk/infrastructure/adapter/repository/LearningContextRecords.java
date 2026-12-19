@@ -7,7 +7,7 @@ import edu.usm.ppdk.types.common.*;
 import java.util.*;
 import java.time.Instant;
 import tools.jackson.databind.json.JsonMapper;
-/** Map context rows to snapshots for read-only projections without calling a DAO. */
+/** 多个只读投影共用的Context行/快照转换，不访问DAO。 */
 public final class LearningContextRecords {
     private final ILearningBundlePort bundles;
     private final JsonMapper json=JsonMapper.builder().build();

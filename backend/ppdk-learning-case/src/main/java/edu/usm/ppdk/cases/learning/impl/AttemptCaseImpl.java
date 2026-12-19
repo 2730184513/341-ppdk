@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.util.*;
 
-/** Authorize against the existing record first. Recover from a race only after the entire transaction exits. */
+/** 原记录优先授权；竞争恢复仅在完整事务结束后重新进入。 */
 @Service
 @Profile("db")
 public final class AttemptCaseImpl implements IAttemptCase {
@@ -51,7 +51,7 @@ public final class AttemptCaseImpl implements IAttemptCase {
         var ref=contexts.reference(evidence.contextId()).orElseThrow(()->new BusinessException("RESOURCE_NOT_FOUND","Context was not found"));
         requireReference(session,ref.ownerTeacherId(),ref.id());identity.requireOwnedStudent(ref.ownerTeacherId(),ref.studentId(),true);
         var context=contexts.load(ref.id(),true);
-        // A record created while waiting for the parent lock may belong to another student. Do not take a second parent lock out of order.
+        // 父锁等待期间出现的原记录可能属于另一学生；不倒序取得第二父锁。
         if(attempts.reference(evidence.attemptId()).isPresent())throw new OriginalAttemptAppeared();
         var accepted=attempts.accept(context,session.principal(clock.instant()),evidence,canonical);
         sessions.recordSuccessfulRequest(session);return AttemptViews.receipt(accepted,false);

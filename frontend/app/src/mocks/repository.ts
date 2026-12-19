@@ -103,7 +103,7 @@ export class MockRepository {
     const teacherId = this.teacher();
     const student = this.state.students[id];
     if (!student || student.ownerTeacherId !== teacherId)
-      reject(404, 'NOT_FOUND', 'Student is unavailable for this teacher.');
+      reject(404, 'RESOURCE_NOT_FOUND', 'Student is unavailable for this teacher.');
     return student;
   }
   plan(id: string): DTO['Plan'] {
@@ -126,7 +126,8 @@ export class MockRepository {
       session.mode === 'TEACHER'
         ? frozen?.info.ownerTeacherId === session.teacherId
         : session.contextId === id;
-    if (!frozen || !allowed) reject(404, 'NOT_FOUND', 'Learning arrangement is unavailable.');
+    if (!frozen || !allowed)
+      reject(404, 'RESOURCE_NOT_FOUND', 'Learning arrangement is unavailable.');
     return frozen;
   }
   match(headers: Headers, version: number) {
@@ -225,12 +226,32 @@ export class MockRepository {
       const student = this.student(p.studentId);
       this.match(request.headers, student.version);
       assertSchema('StudentPatch', body);
-      if (student.archived)
-        reject(409, 'STUDENT_ARCHIVED', 'Archived profiles are read only. History is retained.');
       const candidate = body as DTO['StudentPatch'];
       if (candidate.alias !== undefined && !candidate.alias.trim())
         reject(422, 'VALIDATION_FAILED', 'Alias cannot be blank.');
-      const updated = { ...student, ...candidate, version: student.version + 1 };
+      const nextAlias = candidate.alias !== undefined ? candidate.alias.trim() : student.alias;
+      const nextAvatarKey = candidate.avatarKey ?? student.avatarKey;
+      const nextSettings = candidate.settings ?? student.settings;
+      const nextArchived = candidate.archived ?? student.archived;
+      const changed =
+        nextAlias !== student.alias ||
+        nextAvatarKey !== student.avatarKey ||
+        canonical(nextSettings) !== canonical(student.settings) ||
+        nextArchived !== student.archived;
+      if (student.archived) {
+        if (!changed && candidate.archived === true)
+          return { body: student, version: student.version };
+        reject(409, 'STUDENT_ARCHIVED', 'Archived profiles are read only. History is retained.');
+      }
+      if (!changed) return { body: student, version: student.version };
+      const updated: Student = {
+        ...student,
+        alias: nextAlias,
+        avatarKey: nextAvatarKey,
+        settings: structuredClone(nextSettings),
+        archived: nextArchived,
+        version: student.version + 1,
+      };
       this.state.students[student.id] = updated;
       return { body: updated, version: updated.version };
     }
@@ -247,7 +268,7 @@ export class MockRepository {
       const activity = activities.find(
         (a) => a.id === p.activityId && a.version === Number(p.version),
       );
-      if (!activity) reject(404, 'NOT_FOUND', 'Activity version is unavailable.');
+      if (!activity) reject(404, 'ACTIVITY_NOT_FOUND', 'Activity version is unavailable.');
       return { body: activity };
     }
     if (operation === 'readPlan') {
@@ -273,7 +294,7 @@ export class MockRepository {
     if (operation === 'readAttempt') {
       const detail = this.state.attempts[p.attemptId];
       this.teacher();
-      if (!detail) reject(404, 'NOT_FOUND', 'Attempt is unavailable.');
+      if (!detail) reject(404, 'RESOURCE_NOT_FOUND', 'Attempt is unavailable.');
       this.student(detail.receipt.studentId);
       return { body: { ...detail, context: this.state.contexts[detail.receipt.contextId].info } };
     }
@@ -292,16 +313,19 @@ export class MockRepository {
   verifyContextTeacher(contextId: string, body: unknown): MockResult {
     assertSchema('LoginRequest', body);
     const session = this.state.session;
-    if (session.mode !== 'LEARNER' || session.contextId !== contextId)
+    if (session.mode === 'ANONYMOUS') reject(401, 'AUTH_REQUIRED', 'Sign in to continue.');
+    if (session.mode !== 'LEARNER')
       reject(403, 'ROLE_FORBIDDEN', 'Use the current learning session.');
     const context = this.context(contextId);
-    const input = body as DTO['LoginRequest'];
-    if (!input.username.trim() || !input.password.trim())
-      reject(401, 'INVALID_CREDENTIALS', 'Enter a virtual username and password.');
-    if (this.state.teachers[input.username.trim().toLowerCase()] !== context.info.ownerTeacherId)
-      reject(404, 'RESOURCE_NOT_FOUND', 'Only the original teacher can help with this session.');
+    if (context.info.status === 'CLOSED')
+      reject(403, 'CONTEXT_CLOSED', 'This session is no longer active.');
     if (context.info.status !== 'ACTIVE')
-      reject(409, 'CONTEXT_CLOSED', 'This session is no longer active.');
+      reject(403, 'CONTEXT_NOT_ACTIVATED', 'This session has not started.');
+    const input = body as DTO['LoginRequest'];
+    const username = input.username.trim().toLowerCase();
+    const password = input.password.trim();
+    if (!username || !password || this.state.teachers[username] !== context.info.ownerTeacherId)
+      reject(401, 'INVALID_CREDENTIALS', 'Username or password is incorrect.');
     this.state.session = {
       mode: 'TEACHER',
       teacherId: context.info.ownerTeacherId,
@@ -336,7 +360,7 @@ export class MockRepository {
     if (!context.info.activatedAt)
       reject(
         403,
-        'CONTEXT_NOT_ACTIVE',
+        'CONTEXT_NOT_ACTIVATED',
         'Only previously activated arrangements can submit records.',
       );
     if (this.state.session.mode === 'LEARNER' && context.info.status !== 'ACTIVE')
@@ -351,12 +375,16 @@ export class MockRepository {
       return { body: { ...prior.receipt, replayed: true } };
     }
     if (candidate.deviceId !== context.deviceId)
-      reject(422, 'INVALID_EVIDENCE', 'Evidence must belong to the original device.');
+      reject(422, 'EVIDENCE_CONTEXT_MISMATCH', 'Evidence must belong to the original device.');
     const activity = context.bundle.activities.find(
       (a) => a.id === candidate.activityId && a.version === candidate.activityVersion,
     );
     if (!activity)
-      reject(422, 'INVALID_EVIDENCE', 'Activity version must belong to the frozen arrangement.');
+      reject(
+        422,
+        'EVIDENCE_CONTEXT_MISMATCH',
+        'Activity version must belong to the frozen arrangement.',
+      );
     let derived: ReturnType<typeof replayAttempt>;
     try {
       derived = replayAttempt(activity, candidate, context.bundle.settings);
@@ -404,7 +432,7 @@ export class MockRepository {
         (e) => !activities.some((a) => a.id === e.activityId && a.version === e.activityVersion),
       )
     )
-      reject(422, 'VALIDATION_FAILED', 'Select an available activity version.');
+      reject(404, 'ACTIVITY_NOT_FOUND', 'Select an available activity version.');
     const updated = {
       ...current,
       planId: current.planId ?? crypto.randomUUID(),
@@ -423,13 +451,22 @@ export class MockRepository {
     if (existing) {
       this.context(candidate.contextId);
       if (canonical(existing.prepareInput) !== canonical(candidate))
-        reject(409, 'CONTEXT_CONFLICT', 'This preparation ID cannot be reused for different data.');
+        reject(
+          409,
+          'CONTEXT_ID_CONFLICT',
+          'This preparation ID cannot be reused for different data.',
+        );
       return { body: existing.info };
     }
     const student = this.student(candidate.studentId);
     const plan = this.plan(student.id);
+    if (student.archived)
+      reject(
+        409,
+        'STUDENT_ARCHIVED',
+        'Archived profiles are read only and cannot prepare a new learning session.',
+      );
     if (
-      student.archived ||
       student.version !== candidate.expectedProfileVersion ||
       plan.revisionId !== candidate.planRevisionId
     )
@@ -437,16 +474,6 @@ export class MockRepository {
         409,
         'CONTEXT_STALE',
         'The saved profile or plan changed. Review them before preparing again.',
-      );
-    if (
-      Object.values(this.state.contexts).some(
-        (c) => c.info.studentId === student.id && c.info.status === 'ACTIVE',
-      )
-    )
-      reject(
-        409,
-        'ACTIVE_CONTEXT_EXISTS',
-        'An active arrangement already exists. Use its original device or a locally known context.',
       );
     if (!plan.revisionId || !plan.entries.length)
       reject(409, 'CONTEXT_STALE', 'Save an arrangement first.');
@@ -512,12 +539,17 @@ export class MockRepository {
     if (!replayed) {
       this.teacher();
       const student = this.student(context.info.studentId);
+      if (student.archived)
+        reject(
+          409,
+          'STUDENT_ARCHIVED',
+          'Archived profiles are read only and cannot start a new learning session.',
+        );
       if (
-        student.archived ||
         student.version !== context.info.profileVersion ||
         this.plan(student.id).revisionId !== context.info.planRevisionId
       )
-        reject(409, 'CONTEXT_STALE', 'Profile or arrangement changed. Prepare a new snapshot.');
+        reject(409, 'CONTEXT_STALE', 'Profile or arrangement changed. Prepare a new session.');
       if (
         Object.values(this.state.contexts).some(
           (c) => c !== context && c.info.studentId === student.id && c.info.status === 'ACTIVE',

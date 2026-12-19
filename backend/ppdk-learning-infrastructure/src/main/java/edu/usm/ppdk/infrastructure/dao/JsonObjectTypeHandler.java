@@ -4,7 +4,7 @@ import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
 import java.sql.*;
 
-/** Bind PostgreSQL JSONB explicitly as OTHER and avoid wrapping the JSON document in a JSON string. */
+/** PostgreSQL JSONB显式OTHER绑定；不把JSON再次编码为JSON字符串。 */
 public final class JsonObjectTypeHandler extends BaseTypeHandler<String> {
     @Override public void setNonNullParameter(PreparedStatement ps, int i, String value, JdbcType jdbcType) throws SQLException {
         ps.setObject(i, value, Types.OTHER);

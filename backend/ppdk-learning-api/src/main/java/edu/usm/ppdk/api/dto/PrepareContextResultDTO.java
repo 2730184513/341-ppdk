@@ -1,3 +1,3 @@
 package edu.usm.ppdk.api.dto;
-/** Used by the HTTP adapter to choose 201 or 200. Return the appropriate response payload separately. */
+/** 仅供入口选择201/200，不能整体作为HTTP响应。 */
 public record PrepareContextResultDTO(ContextInfoResponseDTO context, boolean created) { }

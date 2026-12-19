@@ -4,7 +4,7 @@ import edu.usm.ppdk.domain.identity.model.aggregate.StudentProfileAggregate;
 import edu.usm.ppdk.types.common.StudentId;
 import edu.usm.ppdk.types.common.TeacherId;
 
-/** Read-only identity snapshot shared across contexts. It carries no edit or storage capabilities. */
+/** 跨上下文只读身份快照；不携带 edit 或存储能力。 */
 public record OwnedStudentSnapshotVO(StudentId id, TeacherId ownerTeacherId, String alias,
                                       AvatarKeyVO avatarKey, SupportSettingsVO settings, boolean archived, long version) {
     public static OwnedStudentSnapshotVO from(StudentProfileAggregate profile) {

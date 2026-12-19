@@ -25,10 +25,13 @@
   height: 56px;
   flex-shrink: 0;
   border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
 }
 .avatar.large {
-  width: 88px;
-  height: 88px;
+  width: 72px;
+  height: 72px;
 }
 @media (max-width: 959px) {
   .identity {

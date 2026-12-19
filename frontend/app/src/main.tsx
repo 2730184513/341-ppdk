@@ -47,6 +47,7 @@ function Bootstrap() {
   if (error)
     return (
       <PageFrame className="teacher-main">
+        <h1>Connection unavailable</h1>
         <Notice title="Connection unavailable" tone="danger">
           {error}
         </Notice>
@@ -55,7 +56,7 @@ function Bootstrap() {
   return (
     <>
       {ready && !status.ready && (
-        <Notice title="Connection paused" tone="warning">
+        <Notice title="Connection paused" tone="warning" live="alert">
           {status.message} Your current work remains open.
         </Notice>
       )}

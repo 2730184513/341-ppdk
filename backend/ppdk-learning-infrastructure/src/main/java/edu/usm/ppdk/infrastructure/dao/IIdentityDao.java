@@ -14,4 +14,7 @@ public interface IIdentityDao {
     BrowserSessionPO lockSession(@Param("hash") String hash);
     int insertSession(BrowserSessionPO session);
     int updateSession(BrowserSessionPO session);
+    int touchSessionIfStale(@Param("id") String id, @Param("lastSeenAt") Instant lastSeenAt, @Param("staleBefore") Instant staleBefore);
+    int revokeActiveLearnerSessions(@Param("contextId") String contextId, @Param("revokedAt") Instant revokedAt);
+    int deleteExpiredOrRevokedSessions(@Param("now") Instant now, @Param("cutoff") Instant cutoff, @Param("limit") int limit);
 }

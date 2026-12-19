@@ -84,3 +84,9 @@ export function clearOperationFault(operationId: string) {
   operationFaults.delete(operationId);
   persistFaults();
 }
+export function clearAllOperationFaults() {
+  for (const releases of heldOperations.values()) for (const release of releases) release();
+  heldOperations.clear();
+  operationFaults.clear();
+  persistFaults();
+}

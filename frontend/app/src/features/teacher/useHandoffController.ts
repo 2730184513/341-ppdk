@@ -72,7 +72,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
       (busy || unknown || !!local?.closeUnknown || local?.info.status === 'PREPARED'),
     (intent) => {
       if (busy || unknown || local?.closeUnknown) {
-        setError('Keep this handover open until the current action is confirmed.');
+        setError('Keep this preparation open until the current action is confirmed.');
         return;
       }
       cancelDestination.current = intent;
@@ -200,7 +200,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
     const [session, info] = await Promise.all([api.session(), api.context(local.info.contextId)]);
     if (!alive.current) return;
     if (info.contextId !== local.info.contextId)
-      throw new Error('The original handover was not confirmed. Keep this task open.');
+      throw new Error('The original session was not confirmed. Keep this task open.');
     if (
       session.mode !== 'LEARNER' ||
       session.contextId !== info.contextId ||
@@ -212,7 +212,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
       setUnknown(false);
       if (info.status === 'CLOSED') setReviewRequired(true);
       throw new Error(
-        'Handover is not confirmed. Check this same original preparation before continuing.',
+        'Session start is not confirmed. Check this same original preparation before continuing.',
       );
     }
     await saveLocal('context:' + info.contextId, { ...local, info });
@@ -259,7 +259,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
         const checked = { ...local, info: latest };
         await saveLocal('context:' + latest.contextId, checked);
         setLocal(checked);
-        throw new Error('This handover changed. Review known handovers in Sync before closing.');
+        throw new Error('This session changed. Review known sessions in Sync before closing.');
       }
       const closing = { ...local, closeUnknown: true };
       await saveLocal('context:' + local.info.contextId, closing);
@@ -274,7 +274,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
       leaveAfterCancellation();
     } catch (e) {
       setCancelConfirm(false);
-      setError(e instanceof Error ? e.message : 'Closure unconfirmed. Keep the same handover.');
+      setError(e instanceof Error ? e.message : 'Closure unconfirmed. Keep the same session.');
     } finally {
       setBusy(false);
     }
@@ -287,7 +287,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
     try {
       const info = await api.context(local.info.contextId);
       if (info.contextId !== local.info.contextId)
-        throw new Error('The original handover remains unconfirmed.');
+        throw new Error('The original session remains unconfirmed.');
       const checked = { ...local, info, closeUnknown: false, ready: false };
       await saveLocal('context:' + info.contextId, checked);
       setLocal(checked);
@@ -297,7 +297,7 @@ export function useHandoffController(studentId: string, onSession: SessionSink) 
         leaveAfterCancellation();
       } else
         setError(
-          'The original handover is still ' +
+          'The original session is still ' +
             info.status.toLowerCase() +
             '. Review it before continuing.',
         );

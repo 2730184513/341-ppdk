@@ -5,7 +5,7 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 5
+      maximum-pool-size: ${DB_POOL_MAX:12}
       minimum-idle: 1
       connection-timeout: 10000
       connection-init-sql: SET TIME ZONE 'UTC'

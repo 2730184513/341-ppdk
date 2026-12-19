@@ -10,7 +10,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
-/** Each case owns a complete transaction. Retry only transient failures known to have rolled back. */
+/** 每个Case拥有完整事务；只重试已知回滚的暂态失败，不重试不明提交。 */
 @Component
 @Profile("db")
 public final class CaseTransactions {

@@ -6,14 +6,16 @@ export function Artwork({
   size = 24,
   alt = '',
   className = '',
+  maxPixelScale = 2,
 }: {
   assetId: ArtworkId;
   size?: number;
   alt?: string;
   className?: string;
+  maxPixelScale?: number;
 }) {
   const asset = artworkAssets[assetId];
-  const renderedSize = Math.min(size, asset.width / 2, asset.height / 2);
+  const renderedSize = Math.min(size, asset.width / maxPixelScale, asset.height / maxPixelScale);
   const [failedSource, setFailedSource] = useState<string>();
   if (failedSource === asset.src)
     return (

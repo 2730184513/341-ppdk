@@ -7,7 +7,7 @@ import edu.usm.ppdk.domain.identity.model.valobj.SupportSettingsVO;
 import edu.usm.ppdk.types.common.StudentId;
 import edu.usm.ppdk.types.common.TeacherId;
 
-/** The calling case must lock and reauthorize the teacher session in the current transaction first. */
+/** 调用方 Case 必须先在当前事务锁定并重新授权教师会话。 */
 public interface IStudentService {
     StudentProfileAggregate create(StudentId id, TeacherId owner, String alias,
                                    AvatarKeyVO avatar, SupportSettingsVO settings);

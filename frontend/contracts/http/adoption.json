@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-12-01",
+  "contractSha256": "42f375567bf379752b7917375bf1929d383a8e120c7843791a9dde555741af92",
+  "authorization": "User Stage 4 autonomous remediation authorization / docs/adr/ADR-0001-stage4-remediation-decisions.md",
+  "status": "adopted-for-Stage4-contract-spine-pending-Stage3-4-verification",
+  "operationCount": 23,
+  "source": "contracts/http/openapi.json",
+  "previousAdoption": {
+    "recordedAt": "2026-11-12",
+    "contractSha256": "4d16647bc1418cde1725e78d7ee9592a9990301b4c21ca399f87ee40fe1201a3",
+    "authorization": "User R3 launch and owner task R3-01A-B / f0d029be105b466b9da9082ee6533ea6",
+    "status": "adopted-for-R3-provider-implementation-pending-live-verification",
+    "operationCount": 23,
+    "source": "contracts/http/openapi.json",
+    "previousAdoption": {
+      "recordedAt": "2026-10-15T16:45:16.043896+00:00",
+      "contractSha256": "d0888c945729f65d8997088be5980b35101620208358c3dde423fce3d4abe0a0",
+      "manifestSha256": "7b8ab81cd9fbe7a1c2c1e5609e44ca9df12db222eb09f63fd7993cfe7aa32cc7",
+      "authorization": "docs/project/goal-authorization.json",
+      "operationCount": 21,
+      "source": "openspec/changes/backend-p0-delivery/contracts/openapi.json"
+    }
+  }
+}

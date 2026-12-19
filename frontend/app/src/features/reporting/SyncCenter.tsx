@@ -7,7 +7,13 @@ import { api } from '../../api/client';
 import { useQuery } from '../../api/useQuery';
 import { Button } from '../../components/Button';
 import { Dialog, Identity, Notice, Panel } from '../../components/ui';
-import { allLocal, ownedQueue, type LocalContext, type QueueEntry } from '../../storage/database';
+import {
+  allLocal,
+  ownedQueue,
+  saveLocal,
+  type LocalContext,
+  type QueueEntry,
+} from '../../storage/database';
 import { closeLearningContext, reconcileClosedContext } from '../../storage/session-handover';
 import { retryOwnedQueue } from '../../storage/queue-commands';
 import { formatTime } from './filters';
@@ -220,17 +226,20 @@ function useHandoverClosure({
       }
       if (!current()) return;
       const updated = { ...closing, info, closeUnknown: false };
+      await saveLocal('context:' + closing.info.contextId, updated);
+      if (!current()) return;
       setClosing(updated);
       setClosureUnknown(false);
+      reload();
       setError(
-        'This handover is still open. Review the saved practices before retrying the close.',
+        'This learning session is still open. Review the saved practices before retrying the close.',
       );
     } catch (e) {
       if (!current()) return;
       setError(
         e instanceof Error
           ? e.message
-          : 'Closure is still unconfirmed. Reconnect and check the same handover.',
+          : 'Closure is still unconfirmed. Reconnect and check the same session.',
       );
     } finally {
       setBusy(false);
@@ -371,7 +380,7 @@ function SyncHeader({ controller }: { controller: SyncController }) {
         <p role="status">Offline · Saved records stay on this browser. Retry when connected.</p>
       )}
       {error && (
-        <Notice title="Action not confirmed" tone="warning">
+        <Notice title="Action not confirmed" tone="warning" live="alert">
           {error}
         </Notice>
       )}
@@ -558,7 +567,7 @@ function KnownHandovers({ data, controller }: { data: SyncDataValue; controller:
                 className="button secondary"
                 href={`/teacher/students/${local.info.studentId}/handoff`}
               >
-                Resume original handover
+                Resume original session
               </a>
               <Button
                 variant="quiet"
@@ -568,7 +577,7 @@ function KnownHandovers({ data, controller }: { data: SyncDataValue; controller:
                   setError('');
                 }}
               >
-                Close known handover
+                Close known session
               </Button>
             </article>
           ))}
@@ -602,7 +611,7 @@ function SyncIssueDialog({ controller }: { controller: SyncController }) {
             discarded, or assigned a new ID here.
           </p>
           {error && (
-            <Notice title="Action not confirmed" tone="warning">
+            <Notice title="Action not confirmed" tone="warning" live="alert">
               {error}
             </Notice>
           )}
@@ -640,7 +649,7 @@ function CloseHandoverDialog({ controller }: { controller: SyncController }) {
     <>
       {result.authorized && closing && (
         <Dialog
-          title="Close this known handover?"
+          title="Close this known session?"
           surfaceId="S-20"
           busy={busy}
           onClose={() => setClosing(undefined)}
@@ -656,7 +665,7 @@ function CloseHandoverDialog({ controller }: { controller: SyncController }) {
             for each saved practice is separate.
           </p>
           {error && (
-            <Notice title="Not closed" tone="warning">
+            <Notice title="Not closed" tone="warning" live="alert">
               {error}
             </Notice>
           )}
@@ -667,7 +676,7 @@ function CloseHandoverDialog({ controller }: { controller: SyncController }) {
               disabled={busy}
               onClick={() => setClosing(undefined)}
             >
-              Keep handover
+              Keep session
             </Button>
             <Button
               pending={busy}

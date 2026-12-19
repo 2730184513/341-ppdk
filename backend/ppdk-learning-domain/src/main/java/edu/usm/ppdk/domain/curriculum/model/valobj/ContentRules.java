@@ -4,7 +4,7 @@ import edu.usm.ppdk.types.exception.BusinessException;
 import java.text.Normalizer;
 import java.util.List;
 
-/** Shared constraints for individual authored content values. This class has no file, JSON, or framework dependencies. */
+/** 作者内容的共享原子约束；不读取文件，也不依赖 JSON/框架。 */
 public final class ContentRules {
     private ContentRules() { }
 

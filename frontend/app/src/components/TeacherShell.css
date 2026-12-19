@@ -61,26 +61,39 @@
 }
 .breadcrumb {
   display: flex;
-  gap: var(--space-12);
+  gap: var(--space-8);
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: var(--space-24);
+  margin-bottom: var(--space-16);
   color: var(--muted);
   font-size: 0.875rem;
 }
 .breadcrumb a {
   color: inherit;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .skip-link {
   position: fixed;
   top: -100px;
   left: 12px;
-  padding: var(--space-12);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   z-index: 100;
   background: var(--surface-raised);
 }
 .skip-link:focus {
   top: 12px;
+  width: auto;
+  height: auto;
+  padding: var(--space-12);
+  overflow: visible;
+  clip-path: none;
 }
 @media (max-width: 1100px) {
   .teacher-header {
@@ -116,5 +129,29 @@
   }
   .teacher-header nav {
     width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .teacher-header {
+    min-height: 56px;
+    padding-block: var(--space-8);
+    gap: var(--space-8) var(--space-12);
+  }
+  .brand {
+    font-size: 1.125rem;
+  }
+  .teacher-header nav {
+    gap: var(--space-12);
+  }
+  .teacher-header nav a {
+    min-height: 44px;
+    font-size: 0.9375rem;
+  }
+  .account > details > summary {
+    min-height: 44px;
+    padding: var(--space-8) var(--space-12);
+  }
+  .teacher-main {
+    padding-top: var(--space-12);
   }
 }

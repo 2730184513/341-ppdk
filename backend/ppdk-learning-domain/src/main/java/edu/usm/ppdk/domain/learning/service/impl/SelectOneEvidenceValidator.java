@@ -5,7 +5,7 @@ import edu.usm.ppdk.domain.learning.model.entity.ItemEvidenceEntity;
 import edu.usm.ppdk.domain.learning.model.valobj.*;
 import edu.usm.ppdk.domain.learning.service.IItemEvidenceValidator;
 
-/** Reject events after the terminal state. A hint records help exposure, and a correct outcome takes priority over retry classification. */
+/** 终态后任何事件非法；hint是披露事实，正确结果优先于retry分类。 */
 public final class SelectOneEvidenceValidator implements IItemEvidenceValidator {
     public EvidenceFormatVO format() {return new EvidenceFormatVO("SELECT_ONE",1,1);}
     public ItemOutcomeVO replay(ActivityItemEntity authored,SupportSettingsVO settings,ItemEvidenceEntity evidence) {

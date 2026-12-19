@@ -20,6 +20,27 @@ server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8091}
   shutdown: graceful
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${SERVER_INTERNAL_PROXIES:127.0.0.0/8,::1/128,172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+ppdk:
+  rate-limit:
+    attempt-upload:
+      max-requests: 120
+      window-seconds: 60
+      max-keys: 10000
+    anonymous-csrf:
+      max-requests: 60
+      window-seconds: 60
+      max-keys: 10000
+  session-cleanup:
+    enabled: true
+    batch-size: 1000
+    retention-hours: 24
+    fixed-delay-ms: 900000
 spring.lifecycle.timeout-per-shutdown-phase: 30s
 management:
   endpoints:

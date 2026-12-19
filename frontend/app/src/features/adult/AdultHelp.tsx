@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../../api/client';
+import { api, ApiError, formatRetryWait } from '../../api/client';
 import { useQuery } from '../../api/useQuery';
 import type { Session, SessionSink } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -18,13 +18,16 @@ export function AdultHelp({
   local,
   session,
   onSession,
+  onClearAdult,
 }: {
   local: LocalContext;
   session: Session;
   onSession: SessionSink;
+  onClearAdult?: () => void;
 }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [unknown, setUnknown] = useState(
@@ -32,15 +35,25 @@ export function AdultHelp({
       session.mode === 'TEACHER' &&
       session.teacherId === local.info.ownerTeacherId,
   );
+  const [checkSessionSuggested, setCheckSessionSuggested] = useState(false);
   const [checkingClose, setCheckingClose] = useState(!!local.closeUnknown);
   const [confirm, setConfirm] = useState(false);
   const [phase, setPhase] = useState('');
+  const passwordInput = useRef<HTMLInputElement>(null);
+  const ownerHeading = useRef<HTMLHeadingElement>(null);
   const drafts = useQuery('adult-drafts:' + local.info.contextId, async () =>
     (await allLocal<Draft>('draft:')).filter(
       (draft) => draft.envelope.contextId === local.info.contextId,
     ),
   );
   const owner = session.mode === 'TEACHER' && session.teacherId === local.info.ownerTeacherId;
+  const previousOwner = useRef(owner);
+  useEffect(() => {
+    if (owner && !previousOwner.current) {
+      ownerHeading.current?.focus();
+    }
+    previousOwner.current = owner;
+  }, [owner]);
   const identity = useRef(session);
   identity.current = session;
   const mounted = useRef(true);
@@ -65,25 +78,67 @@ export function AdultHelp({
     if (busy) return;
     setBusy(true);
     setError('');
+    setCheckSessionSuggested(false);
     try {
       const checked = learner
         ? await api.teacherSession(local.info.contextId, { username, password })
         : await api.login({ username, password });
       setPassword('');
       await onSession(checked);
-      if (checked.mode !== 'TEACHER' || checked.teacherId !== local.info.ownerTeacherId)
-        throw new Error('Only the teacher who started this session can help here.');
+      if (checked.mode !== 'TEACHER' || checked.teacherId !== local.info.ownerTeacherId) {
+        setUnknown(false);
+        setError(
+          'This is not the teacher who started this session. Learning is still paused here. Sign in as the original teacher.',
+        );
+        requestAnimationFrame(() => passwordInput.current?.focus());
+        return;
+      }
       setUnknown(!!local.closeUnknown);
     } catch (failure) {
       setPassword('');
-      setUnknown(!(failure instanceof ApiError) || failure.status >= 500);
-      let message = 'Verification is unconfirmed. Check the current session.';
-      if (failure instanceof ApiError && failure.status === 401)
-        message = 'Username or password is incorrect. Re-enter your password and try again.';
-      if (failure instanceof ApiError && failure.status === 404)
-        message =
-          'This is not the teacher who started this session. Learning is still paused here.';
-      setError(message);
+      if (!(failure instanceof ApiError) || failure.status >= 500) {
+        setUnknown(true);
+        setCheckSessionSuggested(true);
+        setError('Verification is unconfirmed. Check the current session.');
+      } else if (failure.status === 401 && failure.problem.code === 'AUTH_REQUIRED') {
+        setUnknown(false);
+        setCheckSessionSuggested(true);
+        setError(
+          'This learning session is no longer active on the server. Check the current session to continue.',
+        );
+      } else if (failure.status === 401) {
+        setUnknown(false);
+        setError('Username or password is incorrect. Re-enter your password and try again.');
+        requestAnimationFrame(() => passwordInput.current?.focus());
+      } else if (failure.status === 403 && failure.problem.code === 'CONTEXT_CLOSED') {
+        setUnknown(false);
+        setCheckSessionSuggested(true);
+        setError(
+          'This learning session has already closed. Check the current session to continue.',
+        );
+      } else if (failure.status === 403 && failure.problem.code === 'CONTEXT_NOT_ACTIVATED') {
+        setUnknown(false);
+        setCheckSessionSuggested(true);
+        setError(
+          'This learning session has not been started yet. Check the current session to review it.',
+        );
+      } else if (failure.status === 404) {
+        setUnknown(false);
+        setError(
+          'This is not the teacher who started this session. Learning is still paused here.',
+        );
+      } else if (failure.status === 429) {
+        setUnknown(false);
+        setError(
+          `Too many verification attempts. Wait ${formatRetryWait(failure.retryAfterMs)} before trying again.`,
+        );
+      } else {
+        setUnknown(false);
+        setError(
+          failure.problem.detail ||
+            'Verification was not accepted. Review your details and try again.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -95,6 +150,7 @@ export function AdultHelp({
     try {
       const checked = await api.session();
       await onSession(checked);
+      setCheckSessionSuggested(false);
       setUnknown(
         !!local.closeUnknown &&
           checked.mode === 'TEACHER' &&
@@ -122,6 +178,7 @@ export function AdultHelp({
         throw new Error('This learning identity is unconfirmed. Check the current session.');
       await onSession(checked);
       await saveLocal(adultContextKey, null);
+      onClearAdult?.();
       navigate('/learn', true);
     } catch (failure) {
       setUnknown(!(failure instanceof ApiError) || failure.status >= 500);
@@ -139,6 +196,7 @@ export function AdultHelp({
     try {
       await closeLearningContext(local, () => mounted.current && identity.current === session);
       await onSession(session);
+      onClearAdult?.();
       navigate(
         '/teacher/students/' +
           encodeURIComponent(local.info.studentId) +
@@ -173,6 +231,7 @@ export function AdultHelp({
         throw new Error('The same saved learning session could not be verified.');
       if (current.status === 'CLOSED') {
         await reconcileClosedContext(local, current, stillCurrent);
+        onClearAdult?.();
         navigate(
           '/teacher/students/' +
             encodeURIComponent(local.info.studentId) +
@@ -214,7 +273,7 @@ export function AdultHelp({
           Learning is paused. Previously saved work stays on this device.
         </p>
         {error && (
-          <Notice title="Action not confirmed" tone="warning">
+          <Notice id="adult-error" title="Action not confirmed" tone="warning" live="alert">
             {error}
           </Notice>
         )}
@@ -222,7 +281,7 @@ export function AdultHelp({
         {owner ? (
           <>
             <p className="eyebrow">VERIFIED TEACHER</p>
-            <h2>
+            <h2 ref={ownerHeading} tabIndex={-1}>
               {unknown && checkingClose
                 ? 'Session closure not confirmed'
                 : 'Continue or finish this session'}
@@ -237,6 +296,8 @@ export function AdultHelp({
             {drafts.error && (
               <Notice
                 title="Saved practices unavailable"
+                tone="warning"
+                live="alert"
                 action={<Button onClick={drafts.reload}>Retry reading</Button>}
               >
                 {drafts.error.message}
@@ -292,9 +353,12 @@ export function AdultHelp({
                 <input
                   id="adult-username"
                   required
+                  aria-required="true"
                   value={username}
                   disabled={busy || unknown}
                   autoComplete="username"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'adult-error' : undefined}
                   onChange={(event) => setUsername(event.target.value)}
                 />
               </div>
@@ -302,23 +366,47 @@ export function AdultHelp({
                 <label htmlFor="adult-password">Password</label>
                 <input
                   id="adult-password"
+                  ref={passwordInput}
                   required
-                  type="password"
+                  aria-required="true"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   disabled={busy || unknown}
                   autoComplete="current-password"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'adult-error' : undefined}
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </div>
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={showPassword}
+                  disabled={busy || unknown}
+                  onChange={(event) => setShowPassword(event.target.checked)}
+                />
+                Show password
+              </label>
               <div className="adult-actions">
                 {unknown ? (
                   <Button pending={busy} onClick={() => void checkIdentity()}>
                     Check current session
                   </Button>
                 ) : (
-                  <Button type="submit" pending={busy}>
-                    Verify teacher
-                  </Button>
+                  <>
+                    <Button type="submit" pending={busy}>
+                      Verify teacher
+                    </Button>
+                    {checkSessionSuggested && (
+                      <Button
+                        variant="secondary"
+                        pending={busy}
+                        onClick={() => void checkIdentity()}
+                      >
+                        Check current session
+                      </Button>
+                    )}
+                  </>
                 )}
                 {learner && !unknown && (
                   <Button

@@ -17,6 +17,7 @@ import { createDraft, type Draft } from './draft';
 import { markFreshAttempt } from './useLearning';
 import { useOnline } from '../../routes/useOnline';
 import { Avatar } from '../shared/Identity';
+import { learnerCopy, resolveLearnerLocale } from './learner-copy';
 import { orderedPlan } from './plan';
 import { SoundToggle, useSound } from './useSound';
 
@@ -36,6 +37,14 @@ export function LearnerPlan({ local }: { local: LocalContext }) {
   const recommended = plan.active
     ? local.bundle.activities.find((activity) => activity.id === plan.active?.envelope.activityId)
     : plan.next;
+  const planLocale =
+    local.bundle.activities.length > 0 &&
+    local.bundle.activities.every((activity) => activity.locale === 'ms')
+      ? 'ms'
+      : 'en';
+  const copy = learnerCopy(planLocale);
+  const recLocale = resolveLearnerLocale(recommended?.locale);
+  const recCopy = learnerCopy(recLocale);
   useEffect(() => {
     document.querySelector<HTMLElement>('.learning-plan-title')?.focus();
   }, []);
@@ -78,71 +87,79 @@ export function LearnerPlan({ local }: { local: LocalContext }) {
     }
   }
   return (
-    <PageFrame className="learner-main">
+    <PageFrame className="learner-main" lang={copy.lang}>
       <div className="learner-top learner-plan-header">
         <div className="learner-plan-identity">
           <Avatar avatarKey={local.bundle.student.avatarKey} large />
           <p className="learner-plan-name">{local.bundle.student.alias}</p>
         </div>
-        <SoundToggle sound={sound} disabled={busy} />
       </div>
       <h1 className="learning-plan-title" tabIndex={-1}>
-        Your activities
+        {copy.plan.heading}
       </h1>
       {error && (
-        <Notice title="Please try again" tone="warning">
+        <Notice title={copy.plan.tryAgain} tone="warning" live="alert">
           {error}
         </Notice>
       )}
-      {drafts.loading && <p role="status">Opening your activities…</p>}
+      {drafts.loading && <p role="status">{copy.plan.opening}</p>}
       {drafts.error && (
         <Notice
-          title="Saved activities unavailable"
+          title={copy.plan.savedUnavailable}
           tone="warning"
+          live="alert"
           action={
             <Button learner onClick={drafts.reload}>
-              Try again
+              {copy.plan.tryAgain}
             </Button>
           }
         >
-          Ask an adult to help check your saved activities.
+          {copy.plan.savedUnavailableBody}
         </Notice>
       )}
       {!drafts.loading && !drafts.error && (
         <>
           {recommended ? (
-            <section className="panel recommended-activity">
-              <p>{plan.active ? 'Your activity is waiting' : 'Up next'}</p>
+            <section
+              className="panel recommended-activity"
+              lang={recLocale === 'ms' && planLocale !== 'ms' ? 'ms' : undefined}
+            >
+              <p>{plan.active ? recCopy.plan.waiting : recCopy.plan.upNext}</p>
               <Icon name={recommended.type === 'ORDER_STEPS' ? 'arrange' : 'cup'} size={112} />
               <h2>{recommended.title}</h2>
               <p>
                 {plan.active
-                  ? `Question ${plan.active.index + 1} of ${recommended.itemCount}`
-                  : `${recommended.itemCount} questions`}
+                  ? recCopy.plan.questionProgress(plan.active.index + 1, recommended.itemCount)
+                  : recCopy.plan.questionCount(recommended.itemCount)}
               </p>
               <Button learner disabled={busy} pending={busy} onClick={() => void start()}>
-                {plan.active ? 'Resume activity' : 'Start activity'}
+                {plan.active ? recCopy.plan.resumeActivity : recCopy.plan.startActivity}
               </Button>
             </section>
           ) : (
             <section className="centered-task">
-              <h2>All activities have ended</h2>
-              <p>Your teacher can help with what comes next.</p>
+              <h2>{copy.plan.allEnded}</h2>
+              <p>{copy.plan.teacherNext}</p>
             </section>
           )}
-          <ol className="learning-plan-list" aria-label="Your activity order">
+          <ol className="learning-plan-list" aria-label={copy.plan.orderAria}>
             {local.bundle.activities.map((activity) => {
               const terminal = drafts.data?.find(
                 (draft) => draft.terminal && draft.envelope.activityId === activity.id,
               );
-              let label = 'Later';
-              if (plan.next?.id === activity.id) label = 'Up next';
-              if (plan.active?.envelope.activityId === activity.id) label = 'In progress';
+              let label = copy.plan.later;
+              if (plan.next?.id === activity.id) label = copy.plan.upNext;
+              if (plan.active?.envelope.activityId === activity.id) label = copy.plan.inProgress;
               if (terminal)
-                label = terminal.envelope.endReason === 'STOPPED' ? 'Ended early' : 'Finished';
+                label =
+                  terminal.envelope.endReason === 'STOPPED'
+                    ? copy.plan.endedEarly
+                    : copy.plan.finished;
               return (
                 <li key={activity.id}>
-                  <span>{activity.title}</span>
+                  <span lang={activity.locale === 'ms' && planLocale !== 'ms' ? 'ms' : undefined}>
+                    {activity.title}
+                  </span>
                   <strong>{label}</strong>
                 </li>
               );
@@ -155,10 +172,17 @@ export function LearnerPlan({ local }: { local: LocalContext }) {
               disabled={busy || !online}
               onClick={() => void teacher()}
             >
-              {recommended ? 'Ask teacher' : 'Ask teacher to finish'}
+              {recommended ? copy.plan.askTeacher : copy.plan.askTeacherToFinish}
             </Button>
+            <SoundToggle
+              sound={sound}
+              disabled={busy}
+              label={copy.sound.label}
+              onLabel={copy.sound.on}
+              offLabel={copy.sound.off}
+            />
           </div>
-          {!online && <p className="muted">Ask teacher needs an online sign-in.</p>}
+          {!online && <p className="muted">{copy.plan.askTeacherOnlineNote}</p>}
         </>
       )}
     </PageFrame>

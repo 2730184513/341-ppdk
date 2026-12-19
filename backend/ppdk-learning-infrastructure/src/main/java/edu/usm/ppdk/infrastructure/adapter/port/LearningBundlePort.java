@@ -1,5 +1,6 @@
 package edu.usm.ppdk.infrastructure.adapter.port;
 
+import edu.usm.ppdk.domain.curriculum.model.aggregate.ActivityVersionAggregate;
 import edu.usm.ppdk.domain.curriculum.model.valobj.ExecutablePlanVO;
 import edu.usm.ppdk.domain.identity.model.valobj.*;
 import edu.usm.ppdk.domain.learning.adapter.port.ILearningBundlePort;
@@ -13,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Use the full original activity in the bundle. Derive optionCount during execution and exclude bundleDigest from its own hash. */
+/** bundle使用完整原始活动，optionCount派生留执行端；摘要不包含bundleDigest自身。 */
 public final class LearningBundlePort implements ILearningBundlePort {
     private final JsonMapper json = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
@@ -33,7 +34,6 @@ public final class LearningBundlePort implements ILearningBundlePort {
     public LearningBundleVO freeze(PrepareContextCommandEntity command, OwnedStudentSnapshotVO profile, ExecutablePlanVO plan) {
         var student = new StudentDisplayVO(profile.id(), profile.alias(), profile.avatarKey(), profile.ownerTeacherId());
         var initial = new LearningBundleVO(command.contextId(), student, profile.settings(), plan.revisionId(), plan.activities(), "0".repeat(64));
-        verifyResources(initial);
         return new LearningBundleVO(initial.contextId(), initial.student(), initial.settings(), initial.planRevisionId(), initial.activities(), digest(initial));
     }
     public String write(LearningBundleVO value) {
@@ -53,7 +53,8 @@ public final class LearningBundlePort implements ILearningBundlePort {
         if (!digest(value).equals(value.bundleDigest())) throw invalid();
         return value;
     }
-    public void verifyResources(LearningBundleVO value) { value.activities().forEach(resources::verify); }
+    public void verifyActivities(List<ActivityVersionAggregate> values) { values.forEach(resources::verify); }
+    public void verifyResources(LearningBundleVO value) { verifyActivities(value.activities()); }
     private String digest(LearningBundleVO value) { return ActivityDefinitionCodec.sha256(json.writeValueAsString(body(value, false)).getBytes(StandardCharsets.UTF_8)); }
     private Map<String, Object> body(LearningBundleVO value, boolean includeDigest) {
         var map = new TreeMap<String, Object>(); var student = value.student(); var settings = value.settings();

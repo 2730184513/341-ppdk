@@ -34,7 +34,10 @@ export function StudentEditor({
   const [stale, setStale] = useState(false);
   const [latest, setLatest] = useState<Student>();
   useEffect(() => {
-    if (stale) formRef.current?.querySelector('.profile-editor-body')?.scrollTo({ top: 0 });
+    if (stale) {
+      formRef.current?.querySelector('.profile-editor-body')?.scrollTo({ top: 0 });
+      formRef.current?.querySelector<HTMLElement>('[data-conflict-reload]')?.focus();
+    }
   }, [stale]);
   const [leaving, setLeaving] = useState(false);
   const dirty = JSON.stringify(baseline) !== JSON.stringify(candidate);
@@ -78,7 +81,7 @@ export function StudentEditor({
       onSaved(saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save. Your input is kept.');
-      if (e instanceof ApiError && e.status === 400) {
+      if (e instanceof ApiError && [400, 422].includes(e.status)) {
         const fields = e.problem.fieldErrors ?? [];
         setFieldErrors(fields);
         const alias = fields.find((field) => field.path.replace(/^[/$.]+/, '') === 'alias');
@@ -152,6 +155,7 @@ export function StudentEditor({
         <form
           className="profile-editor-form"
           ref={formRef}
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void save();
@@ -159,13 +163,18 @@ export function StudentEditor({
         >
           <div className="profile-editor-body">
             {stale && (
-              <Notice tone="warning" title="Review the current version">
+              <Notice tone="warning" live="alert" title="Review the current version">
                 <p>
                   Someone saved changes first. Your edits are still here. Load the saved version for
                   comparison before saving.
                 </p>
                 {!latest && (
-                  <Button variant="secondary" onClick={() => void reload()} pending={busy}>
+                  <Button
+                    variant="secondary"
+                    data-conflict-reload
+                    onClick={() => void reload()}
+                    pending={busy}
+                  >
                     Reload current version
                   </Button>
                 )}
@@ -218,13 +227,15 @@ export function StudentEditor({
                 <input
                   id="alias"
                   ref={aliasInput}
+                  required
+                  aria-required="true"
                   value={candidate.alias}
                   onChange={(e) => {
                     update({ alias: e.target.value });
                     setAliasError('');
                   }}
                   aria-describedby={`alias-count${aliasError ? ' alias-error' : ''}`}
-                  aria-invalid={Boolean(aliasError) || undefined}
+                  aria-invalid={Boolean(aliasError)}
                   autoComplete="off"
                 />
                 {aliasError && (
@@ -248,7 +259,7 @@ export function StudentEditor({
                         checked={candidate.avatarKey === key}
                         onChange={() => update({ avatarKey: key })}
                       />
-                      <Avatar avatarKey={key} />
+                      <Avatar avatarKey={key} large />
                       <span>Avatar {index + 1}</span>
                     </label>
                   ))}
@@ -286,6 +297,7 @@ export function StudentEditor({
                 <label className="toggle-row" data-field="soundEnabled">
                   <input
                     type="checkbox"
+                    role="switch"
                     checked={candidate.settings.soundEnabled}
                     onChange={(e) => settings({ soundEnabled: e.target.checked })}
                   />
@@ -295,6 +307,7 @@ export function StudentEditor({
                 <label className="toggle-row" data-field="celebrationEnabled">
                   <input
                     type="checkbox"
+                    role="switch"
                     checked={candidate.settings.celebrationEnabled}
                     onChange={(e) => settings({ celebrationEnabled: e.target.checked })}
                   />
